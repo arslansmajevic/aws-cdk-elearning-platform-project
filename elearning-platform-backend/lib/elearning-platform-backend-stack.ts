@@ -12,7 +12,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     const cognitoAuth = new CognitoAuth(this, 'BackendCognitoAuth');
     const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct');
     const coordinatorConstruct = new CoordinatorConstruct(this, 'CoordinatorConstruct');
-    const api = new APIGatewayConstruct(
+    const apiConstruct = new APIGatewayConstruct(
       this, 
       'BackendAPIGateway', 
       [
@@ -27,7 +27,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     );
 
     new cdk.CfnOutput(this, 'ApiUrl', {
-      value: api.api.url, // Print the full URL for the /hello endpoint
+      value: apiConstruct.api.url, // Print the full URL for the /hello endpoint
       description: 'The URL of the API Gateway endpoint',
     });
 

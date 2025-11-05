@@ -12,10 +12,23 @@ export class CognitoAuth extends Construct {
         this.userPool = new UserPool(this, 'UserPool', {
             selfSignUpEnabled: true,
             signInAliases: { username: true, email: true },
+            standardAttributes: {
+                givenName: { required: true, mutable: true },
+                familyName: { required: true, mutable: true }
+            },
+            passwordPolicy: {
+                minLength: 6,
+                requireLowercase: true
+            }
         });
 
         this.userPoolClient = new UserPoolClient(this, 'UserPoolClient', {
             userPool: this.userPool,
+            generateSecret: false,
+            authFlows: {
+                userSrp: true,
+                userPassword: true
+            }
         });
     }
 }
