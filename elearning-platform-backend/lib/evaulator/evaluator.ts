@@ -31,7 +31,7 @@ export class EvaluatorConstruct extends Construct {
         });
 
         this.derivativesTopic = new Topic(this, 'EvaluatorDerivativesTopic', {
-            displayName: 'Derivatives Topic',
+            displayName: 'Evaluator Derivatives Topic',
         });
 
         this.additionQueue = new Queue(this, 'EvaluatorAdditionQueue', {

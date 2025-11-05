@@ -23,50 +23,50 @@ export class GeneratorConstruct extends Construct {
     constructor(scope: Construct, id: string) {
         super(scope, id);
 
-        this.additionTopic = new Topic(this, 'AdditionTopic', {
-            displayName: 'Addition Topic',
+        this.additionTopic = new Topic(this, 'GeneratorAdditionTopic', {
+            displayName: 'Generator Addition Topic',
         });
 
-        this.multiplicationTopic = new Topic(this, 'MultiplicationTopic', {
-            displayName: 'Multiplication Topic',
+        this.multiplicationTopic = new Topic(this, 'GeneratorMultiplicationTopic', {
+            displayName: 'Generator Multiplication Topic',
         });
 
-        this.derivativesTopic = new Topic(this, 'DerivativesTopic', {
-            displayName: 'Derivatives Topic',
+        this.derivativesTopic = new Topic(this, 'Generator DerivativesTopic', {
+            displayName: 'Generator Derivatives Topic',
         });
         
-        this.additionQueue = new Queue(this, 'AdditionQueue', {
+        this.additionQueue = new Queue(this, 'GeneratorAdditionQueue', {
             visibilityTimeout: Duration.seconds(30),
-            queueName: 'AdditionQueue'
+            queueName: 'GeneratorAdditionQueue'
         });
 
-        this.multiplicationQueue = new Queue(this, 'MultiplicationQueue', {
+        this.multiplicationQueue = new Queue(this, 'GeneratorMultiplicationQueue', {
             visibilityTimeout: Duration.seconds(30),
-            queueName: 'MultiplicationQueue'
+            queueName: 'GeneratorMultiplicationQueue'
         });
 
-        this.derivativesQueue = new Queue(this, 'DerivativesQueue', {
+        this.derivativesQueue = new Queue(this, 'GeneratorDerivativesQueue', {
             visibilityTimeout: Duration.seconds(30),
-            queueName: 'DerivativesQueue'
+            queueName: 'GeneratorDerivativesQueue'
         });
 
         this.additionTopic.addSubscription(new SqsSubscription(this.additionQueue));
         this.multiplicationTopic.addSubscription(new SqsSubscription(this.multiplicationQueue));
         this.derivativesTopic.addSubscription(new SqsSubscription(this.derivativesQueue));
     
-        this.additionLambda = new Function(this, 'AdditionLambda', {
+        this.additionLambda = new Function(this, 'GeneratorAdditionLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'addition.handler',
             code: Code.fromAsset('lib/generator')
         });
 
-        this.multiplicationLambda = new Function(this, 'MultiplicationLambda', {
+        this.multiplicationLambda = new Function(this, 'GeneratorMultiplicationLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'multiplication.handler',
             code: Code.fromAsset('lib/generator')
         });
 
-        this.derivativesLambda = new Function(this, 'DerivativesLambda', {
+        this.derivativesLambda = new Function(this, 'GeneratorDerivativesLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'derivatives.handler',
             code: Code.fromAsset('lib/generator')
