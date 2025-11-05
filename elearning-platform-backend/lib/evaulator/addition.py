@@ -1,6 +1,6 @@
 import json
 
-def lambda_handler(event, context):
+def handler(event, context):
     """
     Simple AWS Lambda hello world handler.
     """
