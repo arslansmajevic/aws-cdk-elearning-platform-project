@@ -4,7 +4,7 @@ import { CognitoAuth } from './authentication/cognito';
 import { APIGatewayConstruct } from './api/api-gateway';
 import { GeneratorConstruct } from './generator/generator';
 import { CoordinatorConstruct } from './coordinator/coordinator';
-import { EvaluatorConstruct } from './evaulator/evaluator';
+import { EvaluatorConstruct } from './evaluator/evaluator';
 
 export class ElearningPlatformBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
