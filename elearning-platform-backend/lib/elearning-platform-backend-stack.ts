@@ -1,11 +1,12 @@
 import * as cdk from 'aws-cdk-lib/core';
 import { Construct } from 'constructs';
-import { CognitoAuth } from './authentication/cognito';
-import { APIGatewayConstruct } from './api/api-gateway';
-import { GeneratorConstruct } from './generator/generator';
-import { CoordinatorConstruct } from './coordinator/coordinator';
-import { EvaluatorConstruct } from './evaluator/evaluator';
-import { StatisticsConstruct } from './statistics/statistics';
+import { CognitoAuth } from './authentication/cognitoConstruct';
+import { APIGatewayConstruct } from './api/apiConstruct';
+import { GeneratorConstruct } from './generator/generatorConstruct';
+import { CoordinatorConstruct } from './coordinator/coordinatorConstruct';
+import { EvaluatorConstruct } from './evaluator/evaluatorConstruct';
+import { StatisticsConstruct } from './statistics/statisticsConstruct';
+import { WatcherConstruct } from './watcher/watcherConstruct';
 
 export class ElearningPlatformBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -15,6 +16,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct');
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
     const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
+    const watcherConstruct = new WatcherConstruct(this, 'WatcherConstruct');
     const coordinatorConstruct = new CoordinatorConstruct(
       this, 
       'CoordinatorConstruct',
