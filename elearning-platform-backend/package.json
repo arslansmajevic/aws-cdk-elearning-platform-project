@@ -10,7 +10,8 @@
     "test": "jest",
     "cdk": "cdklocal",
     "synth": "cdklocal synth",
-    "deploy": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy --all"
+    "deploy": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy --all",
+    "destroy": "cdklocal destroy ElearningPlatformBackendStack"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",

@@ -5,6 +5,7 @@ import { APIGatewayConstruct } from './api/api-gateway';
 import { GeneratorConstruct } from './generator/generator';
 import { CoordinatorConstruct } from './coordinator/coordinator';
 import { EvaluatorConstruct } from './evaluator/evaluator';
+import { StatisticsConstruct } from './statistics/statistics';
 
 export class ElearningPlatformBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -13,6 +14,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     const cognitoAuth = new CognitoAuth(this, 'BackendCognitoAuth');
     const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct');
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
+    const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
     const coordinatorConstruct = new CoordinatorConstruct(
       this, 
       'CoordinatorConstruct',
@@ -31,7 +33,8 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       ],
       [
         { function: coordinatorConstruct.exerciseLambda, method: 'GET', resourcePath: 'exercise' },
-        { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution' }
+        { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution' },
+        { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' }
       ]
     );
 
