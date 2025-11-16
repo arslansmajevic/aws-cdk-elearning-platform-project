@@ -7,6 +7,7 @@ import { CoordinatorConstruct } from './coordinator/coordinatorConstruct';
 import { EvaluatorConstruct } from './evaluator/evaluatorConstruct';
 import { StatisticsConstruct } from './statistics/statisticsConstruct';
 import { WatcherConstruct } from './watcher/watcherConstruct';
+import { DatabaseConstruct } from './database/databaseConstruct';
 
 export class ElearningPlatformBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -36,7 +37,18 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       [
         { function: coordinatorConstruct.exerciseLambda, method: 'GET', resourcePath: 'exercise' },
         { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution' },
-        { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' }
+        { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' },
+        { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' }
+      ]
+    );
+
+    const databaseConstruct = new DatabaseConstruct(
+      this, 
+      'DatabaseConstruct',
+      [ 
+        generatorConstruct.additionLambda,
+        generatorConstruct.multiplicationLambda,
+        generatorConstruct.derivativesLambda
       ]
     );
 

@@ -19,6 +19,7 @@ export class GeneratorConstruct extends Construct {
     public readonly additionLambda: Function;
     public readonly multiplicationLambda: Function
     public readonly derivativesLambda: Function;
+    public readonly generateExerciseLambda: Function;
     
     constructor(scope: Construct, id: string) {
         super(scope, id);
@@ -82,6 +83,23 @@ export class GeneratorConstruct extends Construct {
         
         this.derivativesQueue.grantConsumeMessages(this.derivativesLambda);
         this.derivativesLambda.addEventSource(new SqsEventSource(this.derivativesQueue));
+
+        // not defined per the exercise
+        this.generateExerciseLambda = new Function(this, 'GenerateExerciseLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'generateExercise.handler',
+            code: Code.fromAsset('lib/generator'),
+            environment: {
+                'ADDITION_TOPIC_ARN': this.additionTopic.topicArn,
+                'MULTIPLICATION_TOPIC_ARN': this.multiplicationTopic.topicArn,
+                'DERIVATIVES_TOPIC_ARN': this.derivativesTopic.topicArn
+            }
+        });
+
+        // the lambdaGenerator can publish messages to all three topics
+        this.additionTopic.grantPublish(this.generateExerciseLambda);
+        this.multiplicationTopic.grantPublish(this.generateExerciseLambda);
+        this.derivativesTopic.grantPublish(this.generateExerciseLambda);
     }
     
 }
