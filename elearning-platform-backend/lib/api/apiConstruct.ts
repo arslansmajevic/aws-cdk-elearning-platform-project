@@ -30,10 +30,21 @@ export class APIGatewayConstruct extends Construct {
             topic.grantPublish(apigwSnsRole);
         }
 
+        const resourcesByPath: { [path: string]: any } = {};
+
         for (let lambdaFunction of lambdaFunctions) {
-            this.api.root
-                .addResource(lambdaFunction.resourcePath)
-                .addMethod(lambdaFunction.method, new LambdaIntegration(lambdaFunction.function));
+
+            let resource = resourcesByPath[lambdaFunction.resourcePath];
+            if (!resource) {
+                resource = this.api.root.addResource(lambdaFunction.resourcePath);
+                resourcesByPath[lambdaFunction.resourcePath] = resource;
+            }
+
+            // add method (GET, POST, ...) on same route
+            resource.addMethod(
+                lambdaFunction.method, 
+                new LambdaIntegration(lambdaFunction.function)
+            );
         }
 
         this.apiId = this.api.restApiId;

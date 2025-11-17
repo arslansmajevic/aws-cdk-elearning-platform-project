@@ -1,6 +1,6 @@
 import * as cdk from 'aws-cdk-lib/core';
 import { Construct } from 'constructs';
-import { CognitoAuth } from './authentication/cognitoConstruct';
+import { AuthenticationConstruct } from './authentication/cognitoConstruct';
 import { APIGatewayConstruct } from './api/apiConstruct';
 import { GeneratorConstruct } from './generator/generatorConstruct';
 import { CoordinatorConstruct } from './coordinator/coordinatorConstruct';
@@ -13,7 +13,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
     
-    const cognitoAuth = new CognitoAuth(this, 'BackendCognitoAuth');
+    const authenticationConstruct = new AuthenticationConstruct(this, 'BackendAuthentication');
     const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct');
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
     const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
@@ -38,7 +38,9 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         { function: coordinatorConstruct.exerciseLambda, method: 'GET', resourcePath: 'exercise' },
         { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution' },
         { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' },
-        { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' }
+        { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' },
+        { function: authenticationConstruct.uploadImageLambda, method: 'POST', resourcePath: 'image' },
+        { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image' }
       ]
     );
 
@@ -58,12 +60,12 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, 'UserPoolId', {
-      value: cognitoAuth.userPool.userPoolId,
+      value: authenticationConstruct.userPool.userPoolId,
       description: 'The ID of the Cognito User Pool',
     });
 
     new cdk.CfnOutput(this, 'UserPoolClientId', {
-      value: cognitoAuth.userPoolClient.userPoolClientId,
+      value: authenticationConstruct.userPoolClient.userPoolClientId,
       description: 'The ID of the Cognito User Pool Client',
     });
     
