@@ -17,7 +17,15 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct');
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
     const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
-    const watcherConstruct = new WatcherConstruct(this, 'WatcherConstruct');
+    const watcherConstruct = new WatcherConstruct(
+      this, 
+      'WatcherConstruct',
+      [
+        generatorConstruct.additionTopic,
+        generatorConstruct.multiplicationTopic,
+        generatorConstruct.derivativesTopic
+      ]
+    );
     const coordinatorConstruct = new CoordinatorConstruct(
       this, 
       'CoordinatorConstruct',
