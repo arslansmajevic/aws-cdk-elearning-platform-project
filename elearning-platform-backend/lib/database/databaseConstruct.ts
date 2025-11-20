@@ -4,9 +4,9 @@ import { Construct } from "constructs";
 
 export class DatabaseConstruct extends Construct {
     
-    public readonly dynamoTable: Table;
+    public dynamoTable: Table;
 
-    constructor(scope: Construct, id: string, functions: Function[]) {
+    constructor(scope: Construct, id: string) {
         super(scope, id);
 
         this.dynamoTable = new Table(this, "ExercisesTable", {
@@ -14,9 +14,5 @@ export class DatabaseConstruct extends Construct {
             partitionKey: { name: "userId", type: AttributeType.STRING },
             sortKey: { name: "exerciseId", type: AttributeType.STRING }
         });
-
-        for (const func of functions) {
-            this.dynamoTable.grantReadWriteData(func);
-        }
     }
 }

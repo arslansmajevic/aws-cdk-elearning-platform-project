@@ -1,4 +1,5 @@
 import { Duration } from "aws-cdk-lib";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { Topic } from "aws-cdk-lib/aws-sns";
@@ -21,7 +22,7 @@ export class GeneratorConstruct extends Construct {
     public readonly derivativesLambda: Function;
     public readonly generateExerciseLambda: Function;
     
-    constructor(scope: Construct, id: string) {
+    constructor(scope: Construct, id: string, dynamoDB: Table) {
         super(scope, id);
 
         this.additionTopic = new Topic(this, 'GeneratorAdditionTopic', {
@@ -58,20 +59,33 @@ export class GeneratorConstruct extends Construct {
         this.additionLambda = new Function(this, 'GeneratorAdditionLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'addition.handler',
-            code: Code.fromAsset('lib/generator')
+            code: Code.fromAsset('lib/generator'),
+            environment: {
+                EXERCISES_TABLE_NAME: dynamoDB.tableName,
+            }
         });
 
         this.multiplicationLambda = new Function(this, 'GeneratorMultiplicationLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'multiplication.handler',
-            code: Code.fromAsset('lib/generator')
+            code: Code.fromAsset('lib/generator'),
+            environment: {
+                EXERCISES_TABLE_NAME: dynamoDB.tableName,
+            }
         });
 
         this.derivativesLambda = new Function(this, 'GeneratorDerivativesLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'derivatives.handler',
-            code: Code.fromAsset('lib/generator')
+            code: Code.fromAsset('lib/generator'),
+            environment: {
+                EXERCISES_TABLE_NAME: dynamoDB.tableName,
+            }
         });
+
+        dynamoDB.grantWriteData(this.additionLambda);
+        dynamoDB.grantWriteData(this.multiplicationLambda);
+        dynamoDB.grantWriteData(this.derivativesLambda);
 
         // Grant permissions that the Lambdas can consume messages from their respective queues
         this.additionQueue.grantConsumeMessages(this.additionLambda);

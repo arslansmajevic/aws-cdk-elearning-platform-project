@@ -14,7 +14,14 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
     super(scope, id, props);
     
     const authenticationConstruct = new AuthenticationConstruct(this, 'BackendAuthentication');
-    const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct');
+    
+    const databaseConstruct = new DatabaseConstruct(
+      this,
+      'DatabaseConstruct'
+    );
+
+    const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct', databaseConstruct.dynamoTable);
+    
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
     const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
     const watcherConstruct = new WatcherConstruct(
@@ -49,16 +56,6 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' },
         { function: authenticationConstruct.uploadImageLambda, method: 'POST', resourcePath: 'image' },
         { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image' }
-      ]
-    );
-
-    const databaseConstruct = new DatabaseConstruct(
-      this, 
-      'DatabaseConstruct',
-      [ 
-        generatorConstruct.additionLambda,
-        generatorConstruct.multiplicationLambda,
-        generatorConstruct.derivativesLambda
       ]
     );
 
