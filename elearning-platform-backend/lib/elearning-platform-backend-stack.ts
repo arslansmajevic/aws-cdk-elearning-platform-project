@@ -20,7 +20,11 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       'DatabaseConstruct'
     );
 
-    const generatorConstruct = new GeneratorConstruct(this, 'GeneratorConstruct', databaseConstruct.dynamoTable);
+    const generatorConstruct = new GeneratorConstruct(
+      this, 
+      'GeneratorConstruct', 
+      databaseConstruct.dynamoTable
+    );
     
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
     const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
