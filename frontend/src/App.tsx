@@ -3,6 +3,9 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+import TestPage from './pages/TestPage';
+import TestInfoPage from './pages/TestInfoPage';
+import TestResultsPage from './pages/TestResultsPage';
 
 function App() {
   return (
@@ -12,7 +15,10 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/" element={<Navigate to="/login" />} />
-      </Routes>
+        <Route path="/test-info/:type" element={<TestInfoPage />} />
+        <Route path="/test/:type" element={<TestPage />} />
+        <Route path="/test-results/:type" element={<TestResultsPage />} />
+        </Routes>
     </Router>
   );
 }

@@ -4,7 +4,7 @@ import Sidebar from '../components/sidebar';
 import ExerciseCard from '../components/exercisecard';
 import { ExerciseType } from '../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGraduationCap, faCamera } from '@fortawesome/free-solid-svg-icons';
+import { faGraduationCap, faCamera, faCalculator } from '@fortawesome/free-solid-svg-icons';
 import plusIcon from '../assets/icons/plus.svg';
 import multiplyIcon from '../assets/icons/multiplication.svg';
 import derivativeIcon from '../assets/icons/derivative.svg';
@@ -40,8 +40,7 @@ const DashboardPage: React.FC = () => {
   ];
 
   const handleExerciseClick = (type: ExerciseType) => {
-    console.log('Starting exercise:', type);
-    // navigate(`/exercises/${type}`);
+    navigate(`/test-info/${type}`);
   };
 
   const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -66,7 +65,7 @@ const DashboardPage: React.FC = () => {
         {/* Welcome Message */}
         <div className="mb-8">
           <h1 className="text-2xl font-semibold text-gray-600">
-            Ready for some math, {mockUser.firstName}? 🧮
+            Ready for some math, {mockUser.firstName}? <FontAwesomeIcon icon={faCalculator} />
           </h1>
         </div>
 
