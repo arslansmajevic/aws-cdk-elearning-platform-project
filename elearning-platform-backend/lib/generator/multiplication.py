@@ -29,6 +29,9 @@ def handler(event, context):
 
             print(f"Generating {count} multiplication exercises for user {user_id}")
 
+            quiz_id = f"QUIZ#{uuid.uuid4()}"
+            print(f"Created quiz {quiz_id}")
+
             for _ in range(count):
                 a = random.randint(2, 20)
                 b = random.randint(2, 20)
@@ -43,7 +46,8 @@ def handler(event, context):
                         "type": "multiplication",
                         "problem": f"{a} * {b}",
                         "solved": False,
-                        "createdAt": datetime.utcnow().isoformat()
+                        "createdAt": datetime.utcnow().isoformat(),
+                        "quizId": quiz_id
                     }
                 )
 

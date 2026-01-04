@@ -37,3 +37,18 @@ Set your variables inside the shell and problem solved.
 `$env:AWS_SECRET_ACCESS_KEY="test"`
 
 `$env:AWS_DEFAULT_REGION="us-east-1"`
+
+### Playing around with SNS
+You get the topic ARN from the console. 
+Sample request to the SNS that is to be saved later. (generate 5 exercise quiz for user)
+```
+awslocal sns publish \
+  --topic-arn arn:aws:sns:us-east-1:000000000000:topic-aa2fe23e \
+  --message '{"userId":"aaa-bbb-ccc-ddd","count":5}'
+```
+And then do the request on the generated exercises: (this goes via the coordinator construct)
+````
+curl https://ca0r6qjsrc.execute-api.localhost.localstack.cloud:4566/prod/exercise\?userId\=aaa-bbb-ccc-ddd | jq
+
+curl https://ca0r6qjsrc.execute-api.localhost.localstack.cloud:4566/prod/exercise\?userId\=aaa-bbb-ccc-ddd\&quizId\=200325ee-5f71-4a95-8ea8-f4400d9b6e2b | jq
+```

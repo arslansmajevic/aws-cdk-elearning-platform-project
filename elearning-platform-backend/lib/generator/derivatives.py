@@ -51,6 +51,9 @@ def handler(event, context):
 
             print(f"Generating {count} derivative exercises for {user_id}")
 
+            quiz_id = f"QUIZ#{uuid.uuid4()}"
+            print(f"Created quiz {quiz_id}")
+
             for _ in range(count):
                 polynomial = generate_polynomial()
                 exercise_id = f"EXERCISE#{uuid.uuid4()}"
@@ -64,7 +67,8 @@ def handler(event, context):
                         "problem": f"d/dx ({polynomial})",
                         "expression": polynomial,  # for evaluator
                         "solved": False,
-                        "createdAt": datetime.utcnow().isoformat()
+                        "createdAt": datetime.utcnow().isoformat(),
+                        "quizId": quiz_id
                     }
                 )
 

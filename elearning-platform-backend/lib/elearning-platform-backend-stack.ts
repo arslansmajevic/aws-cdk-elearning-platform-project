@@ -25,6 +25,21 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       'GeneratorConstruct', 
       databaseConstruct.dynamoTable
     );
+
+    new cdk.CfnOutput(this, 'GeneratorAdditionTopic', {
+      value: generatorConstruct.additionTopic.topicArn,
+      description: 'The ARN of the Addition Topic',
+    });
+
+    new cdk.CfnOutput(this, 'GeneratorMultiplicationTopic', {
+      value: generatorConstruct.multiplicationTopic.topicArn,
+      description: 'The ARN of the Multiplication Topic',
+    });
+
+    new cdk.CfnOutput(this, 'GeneratorDerivativesTopic', {
+      value: generatorConstruct.derivativesTopic.topicArn,
+      description: 'The ARN of the Derivatives Topic',
+    });
     
     const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
     const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
@@ -43,7 +58,9 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       [
         evaluatorConstruct.additionTopic, 
         evaluatorConstruct.multiplicationTopic, 
-        evaluatorConstruct.derivativesTopic]
+        evaluatorConstruct.derivativesTopic
+      ],
+      databaseConstruct.dynamoTable
     );
     const apiConstruct = new APIGatewayConstruct(
       this, 

@@ -29,6 +29,9 @@ def handler(event, context):
 
             print(f"Generating {count} addition exercises for user {user_id}")
 
+            quiz_id = f"QUIZ#{uuid.uuid4()}"
+            print(f"Created quiz {quiz_id}")
+
             for _ in range(count):
                 a = random.randint(10, 99)
                 b = random.randint(10, 99)
@@ -43,7 +46,8 @@ def handler(event, context):
                         "type": "addition",
                         "problem": f"{a} + {b}",
                         "solved": False,
-                        "createdAt": datetime.utcnow().isoformat()
+                        "createdAt": datetime.utcnow().isoformat(),
+                        "quizId": quiz_id
                     }
                 )
 
@@ -51,7 +55,7 @@ def handler(event, context):
 
         return {
             "statusCode": 200,
-            "body": json.dumps("Addition exercises generated")
+            "body": json.dumps("Addition exercises generated with quizId " + quiz_id)
         }
 
     except Exception as e:
