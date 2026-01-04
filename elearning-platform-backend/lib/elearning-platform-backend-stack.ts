@@ -50,7 +50,8 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         generatorConstruct.additionTopic,
         generatorConstruct.multiplicationTopic,
         generatorConstruct.derivativesTopic
-      ]
+      ],
+      databaseConstruct.dynamoTable
     );
     const coordinatorConstruct = new CoordinatorConstruct(
       this, 
