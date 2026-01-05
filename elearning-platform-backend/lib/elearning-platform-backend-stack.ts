@@ -12,8 +12,7 @@ import { DatabaseConstruct } from './database/databaseConstruct';
 export class ElearningPlatformBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
-    
-    const authenticationConstruct = new AuthenticationConstruct(this, 'BackendAuthentication');
+  
     
     const databaseConstruct = new DatabaseConstruct(
       this,
@@ -63,6 +62,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       ],
       databaseConstruct.dynamoTable
     );
+    const authenticationConstruct = new AuthenticationConstruct(this, 'BackendAuthentication', generatorConstruct.generateExerciseLambda);
     const apiConstruct = new APIGatewayConstruct(
       this, 
       'BackendAPIGateway', 
@@ -75,7 +75,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         { function: coordinatorConstruct.exerciseLambda, method: 'GET', resourcePath: 'exercise' },
         { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution' },
         { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' },
-        { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' },
+        // { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' },
         { function: authenticationConstruct.uploadImageLambda, method: 'POST', resourcePath: 'image' },
         { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image' },
         { function: authenticationConstruct.registerLambda, method: 'POST', resourcePath: 'register' },

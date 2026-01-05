@@ -15,7 +15,7 @@ export class AuthenticationConstruct extends Construct {
     public readonly loginLambda: Function;
     public readonly listUsersLambda: Function;
 
-    constructor(scope: Construct, id: string) {
+    constructor(scope: Construct, id: string, postConformationLambda: Function) {
         super(scope, id);
         
         this.uploadImageLambda = new Function(this, 'UploadImageLambda', {
@@ -42,7 +42,10 @@ export class AuthenticationConstruct extends Construct {
                 minLength: 6,
                 requireLowercase: true
             },
-            autoVerify: { email: true }
+            autoVerify: { email: true },
+            lambdaTriggers: {
+                postConfirmation: postConformationLambda
+            }
         });
 
         this.userPoolClient = new UserPoolClient(this, 'UserPoolClient', {
