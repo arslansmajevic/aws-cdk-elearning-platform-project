@@ -145,3 +145,55 @@ curl --location 'https://xa1sdnxto5.execute-api.localhost.localstack.cloud:4566/
   ]
 }
 ```
+
+### Playing around with Cognito and auth
+
+Example of registering a user request:
+```sh
+curl --location 'https://kcgenkbb3p.execute-api.localhost.localstack.cloud:4566/prod/register' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "email": "arslan.smajevic@gmail.com",
+    "password": "Test123!",
+    "givenName": "Arslan",
+    "familyName": "Smajevic"
+}'
+```
+
+Get all users: 
+```sh
+curl --location 'https://kcgenkbb3p.execute-api.localhost.localstack.cloud:4566/prod/users'
+
+{
+    "users": [
+        {
+            "username": "e0061c91-cafd-40f8-bbc7-010c19c37e2b",
+            "status": "CONFIRMED",
+            "enabled": true,
+            "created": "2026-01-05 22:37:34.360013+00:00",
+            "given_name": "Arslan",
+            "family_name": "Smajevic",
+            "email": "arslan.smajevic@gmail.com",
+            "sub": "e0061c91-cafd-40f8-bbc7-010c19c37e2b"
+        }
+    ]
+}
+```
+
+Login user request example: 
+```sh
+curl --location 'https://kcgenkbb3p.execute-api.localhost.localstack.cloud:4566/prod/login' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "email": "arslan.smajevic@gmail.com",
+    "password": "Test123!"
+}'
+
+{
+    "AccessToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjAxZmVhMzI3LTYyZGMtNDk4MS1hMmFiLWM5YmIwMDQ4OTljMyIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3Njc2NTYyNjQsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3QubG9jYWxzdGFjay5jbG91ZDo0NTY2L3VzLWVhc3QtMV83NzEzYjQ5NmI3NDc0YTE5YWE5NDI4NGJkZjQ2ZTg3NSIsInN1YiI6ImUwMDYxYzkxLWNhZmQtNDBmOC1iYmM3LTAxMGMxOWMzN2UyYiIsImF1dGhfdGltZSI6MTc2NzY1MjY2NCwiaWF0IjoxNzY3NjUyNjY0LCJldmVudF9pZCI6ImUwZDU4ZWJjLTE0YzctNDA1NS1hMWI3LWU0ZTE4NjFhMDAyYiIsInRva2VuX3VzZSI6ImFjY2VzcyIsImp0aSI6IjRlZTY5NGI1LWU0NWItNGViYi1hY2VjLWM4NDI2ZjU2NDQwZCIsInVzZXJuYW1lIjoiZTAwNjFjOTEtY2FmZC00MGY4LWJiYzctMDEwYzE5YzM3ZTJiIiwiY2xpZW50X2lkIjoiMTBrY3liNGwxdW1weG4xOWgzdWQyc2s2bjkiLCJzY29wZSI6ImF3cy5jb2duaXRvLnNpZ25pbi51c2VyLmFkbWluIn0.mKsfw4GRJRx-OQnKVfOUZpC6y0gw16ZHm0jn9WZ7XO_Xit3mZ5MoCUd-HPbRg8h4XUzDH3VbsPST7Jl_9RhciMaB_yGzRMyVO1-XFzU5fUBSeMGvcDEpHhEddP0lgRLIzuoQcHoBxvbewAyqNRmqa6phq1xPS6fHqhCSp3fLmbcXI8jDuPbScpLtE-9rOe7sHItxqP0QihHKZMy_2TuA9yYau8oCWDwXDqtFf5vxWK0fspSly2E7upHfllfmXHa9vLG9Gmdvs8OtSGuTeWf4t1vJngDMvzuIzdIM-tda4nOC2XKO33n8ZrFY1JZNylILk7YiJ8afLbATju6jYzyK_Q",
+    "ExpiresIn": 3600,
+    "TokenType": "Bearer",
+    "RefreshToken": "26e560a1",
+    "IdToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjAxZmVhMzI3LTYyZGMtNDk4MS1hMmFiLWM5YmIwMDQ4OTljMyIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3Njc2NTYyNjQsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3QubG9jYWxzdGFjay5jbG91ZDo0NTY2L3VzLWVhc3QtMV83NzEzYjQ5NmI3NDc0YTE5YWE5NDI4NGJkZjQ2ZTg3NSIsInN1YiI6ImUwMDYxYzkxLWNhZmQtNDBmOC1iYmM3LTAxMGMxOWMzN2UyYiIsImF1dGhfdGltZSI6MTc2NzY1MjY2NCwiaWF0IjoxNzY3NjUyNjY0LCJldmVudF9pZCI6ImUwZDU4ZWJjLTE0YzctNDA1NS1hMWI3LWU0ZTE4NjFhMDAyYiIsInRva2VuX3VzZSI6ImlkIiwianRpIjoiZTI1MTAzYWYtZWM2NS00ODc5LTgxYzMtNGZkMTE0NTBhNDBmIiwiY29nbml0bzp1c2VybmFtZSI6ImUwMDYxYzkxLWNhZmQtNDBmOC1iYmM3LTAxMGMxOWMzN2UyYiIsImdpdmVuX25hbWUiOiJBcnNsYW4iLCJmYW1pbHlfbmFtZSI6IlNtYWpldmljIiwiZW1haWwiOiJhcnNsYW4uc21hamV2aWNAZ21haWwuY29tIiwiY29nbml0bzp1c2VyX3N0YXR1cyI6IkNPTkZJUk1FRCIsImF1ZCI6IjEwa2N5YjRsMXVtcHhuMTloM3VkMnNrNm45In0.tOnXMqVvMQZSTL626ZcAsMxrOBjRILfiGNoRGaOg2jP1xBkE-z3wHCcIvvgn05HsXbhRSwEc-PyIz8Da6FFnnA_8d992hB9hdf5qKCCRFEic38rHJC7oOP3pSi6ukEMQcCfT0SeaQUxhgW_Yqcjj7Ci3jUz1jC62OW13wQzpFrDo5J_Nze4FElZB84WADa2_v8EQFdBH0jYG3K2yNgGAUQu6Z7w4HTPoEfmuY1zLjOu_aFNOnoXGM3ZQsA07OaoUwnisb09i8qyvz-A5oP80yfaoFOQw8J_G-uTprYjrjQVAjo3GnYw0A4uF3rJ0kzd8CjU5vvz3NPkBMkLBo_-zjQ"
+}
+```

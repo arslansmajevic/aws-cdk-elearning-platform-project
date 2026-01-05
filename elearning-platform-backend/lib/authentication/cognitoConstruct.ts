@@ -11,6 +11,9 @@ export class AuthenticationConstruct extends Construct {
     public readonly userS3Bucket: Bucket;
     public readonly uploadImageLambda: Function;
     public readonly getImageLambda: Function;
+    public readonly registerLambda: Function;
+    public readonly loginLambda: Function;
+    public readonly listUsersLambda: Function;
 
     constructor(scope: Construct, id: string) {
         super(scope, id);
@@ -29,7 +32,8 @@ export class AuthenticationConstruct extends Construct {
 
         this.userPool = new UserPool(this, 'UserPool', {
             selfSignUpEnabled: true,
-            signInAliases: { username: true, email: true },
+            signInCaseSensitive: false,
+            signInAliases: { email: true },
             standardAttributes: {
                 givenName: { required: true, mutable: true },
                 familyName: { required: true, mutable: true }
@@ -37,7 +41,8 @@ export class AuthenticationConstruct extends Construct {
             passwordPolicy: {
                 minLength: 6,
                 requireLowercase: true
-            }
+            },
+            autoVerify: { email: true }
         });
 
         this.userPoolClient = new UserPoolClient(this, 'UserPoolClient', {
@@ -53,5 +58,49 @@ export class AuthenticationConstruct extends Construct {
             removalPolicy: RemovalPolicy.DESTROY, 
             publicReadAccess: false
         });
+
+        // 1. Define the Register Lambda
+        this.registerLambda = new Function(this, 'RegisterUserLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'registerUser.handler',
+            code: Code.fromAsset('lib/authentication'),
+            environment: {
+                USER_POOL_ID: this.userPool.userPoolId,
+                CLIENT_ID: this.userPoolClient.userPoolClientId,
+            }
+        });
+
+        // 2. Grant Permissions
+        // This allows the Lambda to call SignUp/AdminCreateUser
+        this.userPool.grant(this.registerLambda, 'cognito-idp:SignUp');
+        this.userPool.grant(this.registerLambda, 'cognito-idp:AdminCreateUser');
+        this.userPool.grant(this.registerLambda, 'cognito-idp:AdminConfirmSignUp');
+
+        // 1. Define the Login Lambda
+        this.loginLambda = new Function(this, 'LoginUserLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'loginUser.handler',
+            code: Code.fromAsset('lib/authentication'),
+            environment: {
+                USER_POOL_ID: this.userPool.userPoolId,
+                CLIENT_ID: this.userPoolClient.userPoolClientId,
+            }
+        });
+
+        // 2. Grant Permissions
+        // Unlike registration, login (InitiateAuth) is generally a public client action, 
+        // but granting the Lambda permission to the User Pool is best practice.
+        this.userPool.grant(this.loginLambda, 'cognito-idp:InitiateAuth');
+
+        this.listUsersLambda = new Function(this, 'ListUsersLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'listUsers.handler',
+            code: Code.fromAsset('lib/authentication'),
+            environment: {
+                USER_POOL_ID: this.userPool.userPoolId
+            }
+        });
+
+        this.userPool.grant(this.listUsersLambda, 'cognito-idp:ListUsers');
     }
 }

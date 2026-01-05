@@ -77,7 +77,10 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' },
         { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' },
         { function: authenticationConstruct.uploadImageLambda, method: 'POST', resourcePath: 'image' },
-        { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image' }
+        { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image' },
+        { function: authenticationConstruct.registerLambda, method: 'POST', resourcePath: 'register' },
+        { function: authenticationConstruct.loginLambda, method: 'POST', resourcePath: 'login' },
+        { function: authenticationConstruct.listUsersLambda, method: 'GET', resourcePath: 'users' }
       ]
     );
 
