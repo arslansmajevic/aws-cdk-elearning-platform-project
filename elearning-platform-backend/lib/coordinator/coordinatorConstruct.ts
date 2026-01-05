@@ -23,7 +23,12 @@ export class CoordinatorConstruct extends Construct {
         this.solutionLambda = new Function(this, 'SolutionLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'solution.handler',
-            code: Code.fromAsset('lib/coordinator')
+            code: Code.fromAsset('lib/coordinator'),
+            environment: {
+                'ADDITION_TOPIC_ARN': topics[0].topicArn,
+                'MULTIPLICATION_TOPIC_ARN': topics[1].topicArn,
+                'DERIVATIVES_TOPIC_ARN': topics[2].topicArn
+            }
         });
 
         dynamoDB.grantReadData(this.exerciseLambda);
