@@ -67,7 +67,10 @@ def handler(event, context):
                     "timestamp": timestamp
                 }
             )
-
+    
+            if not is_correct:
+                print(f"Answer incorrect. Not marking exercise as solved. User: {user_answer}, Correct: {correct_answer}")
+                continue
             # Update EXERCISE item 
             table.update_item(
                 Key={

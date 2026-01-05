@@ -47,19 +47,19 @@ awslocal sns publish \
   --message '{"userId":"aaa-bbb-ccc-ddd","count":5}'
 ```
 And then do the request on the generated exercises: (this goes via the coordinator construct)
-````sh
+```sh
 curl https://ca0r6qjsrc.execute-api.localhost.localstack.cloud:4566/prod/exercise\?userId\=aaa-bbb-ccc-ddd | jq
 
 curl https://ca0r6qjsrc.execute-api.localhost.localstack.cloud:4566/prod/exercise\?userId\=aaa-bbb-ccc-ddd\&quizId\=200325ee-5f71-4a95-8ea8-f4400d9b6e2b | jq
-````
+```
 
 ### Playing around with DynamoDB
 
-````sh
+```sh
 ❯ awslocal lambda list-functions | grep -C5 watcher
-````
+```
 
-````sh
+```sh
 ❯ awslocal dynamodb update-item \
     --table-name ExercisesTable \
     --key '{
@@ -78,9 +78,9 @@ curl https://ca0r6qjsrc.execute-api.localhost.localstack.cloud:4566/prod/exercis
         }
     }
 }
-`````
+```
 
-`````sh
+```sh
 ❯ awslocal logs tail /aws/lambda/ElearningPlatformBackendStack-WatcherConstructWatcherL-c99526ad
 2026-01-04T22:58:42.685000+00:00 2026/01/04/[$LATEST]6aae9b60b37e2f939bdbec1e72472a7a START RequestId: cc306eb5-b92c-4ee4-a98d-4380c4b5e983 Version: $LATEST
 2026-01-04T22:58:42.685000+00:00 2026/01/04/[$LATEST]6aae9b60b37e2f939bdbec1e72472a7a END RequestId: cc306eb5-b92c-4ee4-a98d-4380c4b5e983
@@ -91,4 +91,16 @@ curl https://ca0r6qjsrc.execute-api.localhost.localstack.cloud:4566/prod/exercis
 2026-01-04T23:02:04.162000+00:00 2026/01/04/[$LATEST]6aae9b60b37e2f939bdbec1e72472a7a START RequestId: 7be28641-167f-4e38-8f21-246c66742778 Version: $LATEST
 2026-01-04T23:02:04.162000+00:00 2026/01/04/[$LATEST]6aae9b60b37e2f939bdbec1e72472a7a END RequestId: 7be28641-167f-4e38-8f21-246c66742778
 2026-01-04T23:02:04.162000+00:00 2026/01/04/[$LATEST]6aae9b60b37e2f939bdbec1e72472a7a REPORT RequestId: 7be28641-167f-4e38-8f21-246c66742778    Duration: 27.55 ms      Billed Duration: 28 ms   Memory Size: 128 MB     Max Memory Used: 128 MB
-`````
+```
+
+### Posting a solution
+Send a solution attempt to the backend. 
+```sh
+curl --location 'https://xa1sdnxto5.execute-api.localhost.localstack.cloud:4566/prod/solution?exerciseId=51e00dce-f71a-4c0e-9fb5-34fec9bfc52e' \
+--header 'Content-Type: application/json' \
+--data '{
+    "userId": "aaa-bbb-ccc-ddd",
+    "userAnswer": "1",
+    "exerciseType": "addition"
+}'
+```

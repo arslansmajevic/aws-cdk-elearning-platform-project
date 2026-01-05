@@ -22,15 +22,19 @@ def handler(event, context):
                 "body": json.dumps({"error": "Query parameter 'user_id' is required"})
             }
 
-        # Prepare the Query arguments
-        # We always query by the Partition Key (userId)
+       # Query by Partition Key
         query_kwargs = {
             "KeyConditionExpression": Key("userId").eq(user_id)
         }
 
-        # If quizId is provided, add a FilterExpression
+        # Combine Filters: entityType must be EXERCISE
+        filter_expression = Attr("entityType").eq("EXERCISE")
+        
+        # Add quizId filter if present
         if quiz_id:
-            query_kwargs["FilterExpression"] = Attr("quizId").eq("QUIZ#" + quiz_id)
+            filter_expression = filter_expression & Attr("quizId").eq("QUIZ#" + quiz_id)
+            
+        query_kwargs["FilterExpression"] = filter_expression
 
         # Execute the query
         response = table.query(**query_kwargs)

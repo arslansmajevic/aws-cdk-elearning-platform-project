@@ -95,6 +95,10 @@ def handler(event, context):
                 }
             )
 
+
+            if not is_correct:
+                print(f"Answer incorrect. Not marking exercise as solved. User: {user_answer}, Correct: {correct_answer}")
+                continue
             # Update EXERCISE
             table.update_item(
                 Key={

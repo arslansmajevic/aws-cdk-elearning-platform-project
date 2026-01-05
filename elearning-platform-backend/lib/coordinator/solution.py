@@ -48,7 +48,7 @@ def handler(event, context):
         # 5. Construct the message for the Evaluator Lambdas
         message_payload = {
             "userId": user_id,
-            "exerciseId": exercise_id,
+            "exerciseId": f"EXERCISE#{exercise_id}",
             "userAnswer": user_answer
         }
 
