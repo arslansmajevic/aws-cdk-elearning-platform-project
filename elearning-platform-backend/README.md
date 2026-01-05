@@ -104,3 +104,44 @@ curl --location 'https://xa1sdnxto5.execute-api.localhost.localstack.cloud:4566/
     "exerciseType": "addition"
 }'
 ```
+
+### Getting exercise and its attempts
+
+```sh
+❯ curl https://xa1sdnxto5.execute-api.localhost.localstack.cloud:4566/prod/exercise\?userId\=aaa-bbb-ccc-ddd\&exerciseId\=51e00dce-f71a-4c0e-9fb5-34fec9bfc52e | jq
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100   929  100   929    0     0   5503      0 --:--:-- --:--:-- --:--:--  5529
+{
+  "createdAt": "2026-01-04T23:08:14.334056",
+  "problem": "73 + 35",
+  "exerciseId": "EXERCISE#51e00dce-f71a-4c0e-9fb5-34fec9bfc52e",
+  "quizId": "QUIZ#75238d5b-5ea9-4250-956e-50550ce4ea6f",
+  "entityType": "EXERCISE",
+  "solved": false,
+  "type": "addition",
+  "userId": "aaa-bbb-ccc-ddd",
+  "solutionAttempts": [
+    {
+      "userAnswer": "1",
+      "exerciseId": "RESULT#EXERCISE#51e00dce-f71a-4c0e-9fb5-34fec9bfc52e#2026-01-05T10:33:04.748268",
+      "correct": false,
+      "entityType": "RESULT",
+      "type": "addition",
+      "userId": "aaa-bbb-ccc-ddd",
+      "exerciseRef": "EXERCISE#51e00dce-f71a-4c0e-9fb5-34fec9bfc52e",
+      "timestamp": "2026-01-05T10:33:04.748268"
+    },
+    {
+      "userAnswer": "1",
+      "exerciseId": "RESULT#EXERCISE#51e00dce-f71a-4c0e-9fb5-34fec9bfc52e#2026-01-05T15:55:42.377423",
+      "correct": false,
+      "entityType": "RESULT",
+      "type": "addition",
+      "userId": "aaa-bbb-ccc-ddd",
+      "exerciseRef": "EXERCISE#51e00dce-f71a-4c0e-9fb5-34fec9bfc52e",
+      "timestamp": "2026-01-05T15:55:42.377423"
+    }
+  ]
+}
+```
