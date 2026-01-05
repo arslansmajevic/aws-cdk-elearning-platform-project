@@ -8,49 +8,69 @@ TABLE_NAME = os.environ.get("TABLE_NAME", "ExercisesTable")
 table = dynamodb.Table(TABLE_NAME)
 
 def handler(event, context):
-    print("Received event:", json.dumps(event))
-
     try:
         query_params = event.get("queryStringParameters") or {}
-        # Supporting both user_id and userId to be safe
-        user_id = query_params.get("user_id") or query_params.get("userId")
+        user_id = query_params.get("userId")
+        exercise_id = query_params.get("exerciseId")
         quiz_id = query_params.get("quizId")
 
         if not user_id:
             return {
-                "statusCode": 400,
-                "body": json.dumps({"error": "Query parameter 'user_id' is required"})
+                "statusCode": 400, 
+                "body": json.dumps({"error": "userId is required"})
             }
 
-       # Query by Partition Key
+        # --- CASE 1: Fetch Specific Exercise + Its Attempts ---
+        if exercise_id:
+            # 1. Get the main exercise item
+            ex_response = table.get_item(
+                Key={
+                    "userId": user_id,
+                    "exerciseId": f"EXERCISE#{exercise_id}"
+                }
+            )
+            exercise = ex_response.get("Item")
+
+            if not exercise:
+                return {
+                    "statusCode": 404,
+                    "body": json.dumps({"error": "Exercise not found"})
+                }
+
+            # 2. Query for all results related to this exercise
+            # Note: We use the userId + Filter on exerciseRef 
+            # (since exerciseRef is NOT a primary key, this works!)
+            attempts_response = table.query(
+                KeyConditionExpression=Key("userId").eq(user_id),
+                FilterExpression=Attr("entityType").eq("RESULT") & Attr("exerciseRef").eq(f"EXERCISE#{exercise_id}")
+            )
+            
+            # 3. Attach attempts to the exercise object
+            exercise["solutionAttempts"] = attempts_response.get("Items", [])
+
+            return {
+                "statusCode": 200,
+                "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
+                "body": json.dumps(exercise)
+            }
+
+        # --- CASE 2: Fetch List of Exercises (Existing Logic) ---
         query_kwargs = {
             "KeyConditionExpression": Key("userId").eq(user_id)
         }
-
-        # Combine Filters: entityType must be EXERCISE
-        filter_expression = Attr("entityType").eq("EXERCISE")
         
-        # Add quizId filter if present
+        filter_expression = Attr("entityType").eq("EXERCISE")
         if quiz_id:
             filter_expression = filter_expression & Attr("quizId").eq("QUIZ#" + quiz_id)
             
         query_kwargs["FilterExpression"] = filter_expression
-
-        # Execute the query
+        
         response = table.query(**query_kwargs)
-        items = response.get("Items", [])
-
         return {
             "statusCode": 200,
-            "headers": {
-                "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*"
-            },
             "body": json.dumps({
-                "user_id": user_id,
-                "quiz_id_filter": quiz_id if quiz_id else "none",
-                "count": len(items),
-                "exercises": items
+                "count": len(response.get("Items", [])),
+                "exercises": response.get("Items", [])
             })
         }
 
