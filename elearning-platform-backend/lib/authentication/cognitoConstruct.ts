@@ -16,6 +16,7 @@ export class AuthenticationConstruct extends Construct {
     public readonly registerLambda: Function;
     public readonly loginLambda: Function;
     public readonly listUsersLambda: Function;
+    public readonly refreshTokenLambda: Function;
 
     constructor(scope: Construct, id: string, postConformationLambda: Function) {
         super(scope, id);
@@ -105,6 +106,18 @@ export class AuthenticationConstruct extends Construct {
                 USER_POOL_ID: this.userPool.userPoolId
             }
         });
+
+        this.refreshTokenLambda = new Function(this, 'RefreshTokenLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'refreshToken.handler',
+            code: Code.fromAsset('lib/authentication'),
+            environment: {
+                USER_POOL_ID: this.userPool.userPoolId,
+                CLIENT_ID: this.userPoolClient.userPoolClientId,
+            }
+        });
+
+        this.userPool.grant(this.refreshTokenLambda, 'cognito-idp:InitiateAuth');
 
         // 1. Create the Authorizer
         // used for checking JWT tokens in API Gateway

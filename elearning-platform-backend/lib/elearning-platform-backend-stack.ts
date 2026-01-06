@@ -83,6 +83,7 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image', jwtRequired: jwtRequriedFlag },
         { function: authenticationConstruct.registerLambda, method: 'POST', resourcePath: 'register' },
         { function: authenticationConstruct.loginLambda, method: 'POST', resourcePath: 'login' },
+        { function: authenticationConstruct.refreshTokenLambda, method: 'POST', resourcePath: 'refresh' },
         { function: authenticationConstruct.listUsersLambda, method: 'GET', resourcePath: 'users', jwtRequired: jwtRequriedFlag }
       ],
       authenticationConstruct.authorizer
