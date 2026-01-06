@@ -63,6 +63,9 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       databaseConstruct.dynamoTable
     );
     const authenticationConstruct = new AuthenticationConstruct(this, 'BackendAuthentication', generatorConstruct.generateExerciseLambda);
+    
+    const jwtRequriedFlag = true;
+
     const apiConstruct = new APIGatewayConstruct(
       this, 
       'BackendAPIGateway', 
@@ -72,16 +75,17 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         generatorConstruct.derivativesTopic
       ],
       [
-        { function: coordinatorConstruct.exerciseLambda, method: 'GET', resourcePath: 'exercise' },
-        { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution' },
-        { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile' },
+        { function: coordinatorConstruct.exerciseLambda, method: 'GET', resourcePath: 'exercise', jwtRequired: jwtRequriedFlag },
+        { function: coordinatorConstruct.solutionLambda, method: 'POST', resourcePath: 'solution', jwtRequired: jwtRequriedFlag },
+        { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'profile', jwtRequired: jwtRequriedFlag },
         // { function: generatorConstruct.generateExerciseLambda, method: 'POST', resourcePath: 'generate' },
-        { function: authenticationConstruct.uploadImageLambda, method: 'POST', resourcePath: 'image' },
-        { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image' },
+        { function: authenticationConstruct.uploadImageLambda, method: 'POST', resourcePath: 'image', jwtRequired: jwtRequriedFlag },
+        { function: authenticationConstruct.getImageLambda, method: 'GET', resourcePath: 'image', jwtRequired: jwtRequriedFlag },
         { function: authenticationConstruct.registerLambda, method: 'POST', resourcePath: 'register' },
         { function: authenticationConstruct.loginLambda, method: 'POST', resourcePath: 'login' },
-        { function: authenticationConstruct.listUsersLambda, method: 'GET', resourcePath: 'users' }
-      ]
+        { function: authenticationConstruct.listUsersLambda, method: 'GET', resourcePath: 'users', jwtRequired: jwtRequriedFlag }
+      ],
+      authenticationConstruct.authorizer
     );
 
     new cdk.CfnOutput(this, 'ApiUrl', {

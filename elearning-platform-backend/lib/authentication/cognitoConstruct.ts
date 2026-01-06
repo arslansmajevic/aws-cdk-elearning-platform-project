@@ -1,4 +1,5 @@
 import { RemovalPolicy } from "aws-cdk-lib";
+import { CognitoUserPoolsAuthorizer } from "aws-cdk-lib/aws-apigateway";
 import { UserPool, UserPoolClient } from "aws-cdk-lib/aws-cognito";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { Bucket } from "aws-cdk-lib/aws-s3";
@@ -9,6 +10,7 @@ export class AuthenticationConstruct extends Construct {
     public readonly userPool: UserPool;
     public readonly userPoolClient: UserPoolClient;
     public readonly userS3Bucket: Bucket;
+    public readonly authorizer: CognitoUserPoolsAuthorizer;
     public readonly uploadImageLambda: Function;
     public readonly getImageLambda: Function;
     public readonly registerLambda: Function;
@@ -102,6 +104,12 @@ export class AuthenticationConstruct extends Construct {
             environment: {
                 USER_POOL_ID: this.userPool.userPoolId
             }
+        });
+
+        // 1. Create the Authorizer
+        // used for checking JWT tokens in API Gateway
+        this.authorizer = new CognitoUserPoolsAuthorizer(this, 'CognitoAuthorizer', {
+            cognitoUserPools: [this.userPool],
         });
 
         this.userPool.grant(this.listUsersLambda, 'cognito-idp:ListUsers');

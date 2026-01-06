@@ -1,4 +1,4 @@
-import { LambdaIntegration, RestApi } from "aws-cdk-lib/aws-apigateway";
+import { AuthorizationType, CognitoUserPoolsAuthorizer, LambdaIntegration, RestApi } from "aws-cdk-lib/aws-apigateway";
 import { Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { Function } from "aws-cdk-lib/aws-lambda";
 import { Topic } from "aws-cdk-lib/aws-sns";
@@ -12,7 +12,8 @@ export class APIGatewayConstruct extends Construct {
         scope: Construct, 
         id: string, 
         topics: Topic[],
-        lambdaFunctions: { function: Function, method: string, resourcePath: string }[]
+        lambdaFunctions: { function: Function, method: string, resourcePath: string, jwtRequired?: boolean }[],
+        authorizer: CognitoUserPoolsAuthorizer
     ) {
         super(scope, id);
 
@@ -40,10 +41,16 @@ export class APIGatewayConstruct extends Construct {
                 resourcesByPath[lambdaFunction.resourcePath] = resource;
             }
 
+            const methodOptions = lambdaFunction.jwtRequired ? {
+                authorizer: authorizer,
+                authorizationType: AuthorizationType.COGNITO,
+            } : undefined;
+
             // add method (GET, POST, ...) on same route
             resource.addMethod(
                 lambdaFunction.method, 
-                new LambdaIntegration(lambdaFunction.function)
+                new LambdaIntegration(lambdaFunction.function),
+                methodOptions
             );
         }
 
