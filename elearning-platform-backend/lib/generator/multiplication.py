@@ -7,7 +7,7 @@ from datetime import datetime
 import traceback
 
 dynamodb = boto3.resource("dynamodb")
-TABLE_NAME = os.environ.get("TABLE_NAME", "ExercisesTable")
+TABLE_NAME = os.environ["EXERCISES_TABLE_NAME"]
 table = dynamodb.Table(TABLE_NAME)
 
 

@@ -1,4 +1,5 @@
 import { Duration } from "aws-cdk-lib";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { Topic } from "aws-cdk-lib/aws-sns";
@@ -19,7 +20,7 @@ export class EvaluatorConstruct extends Construct {
     public readonly multiplicationLambda: Function
     public readonly derivativesLambda: Function;
 
-    constructor(scope: Construct, id: string) {
+    constructor(scope: Construct, id: string, table: Table) {
         super(scope, id);
 
         this.additionTopic = new Topic(this, 'EvaluatorAdditionTopic', {
@@ -56,20 +57,33 @@ export class EvaluatorConstruct extends Construct {
         this.additionLambda = new Function(this, 'EvaluatorAdditionLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'addition.handler',
-            code: Code.fromAsset('lib/evaluator')
+            code: Code.fromAsset('lib/evaluator'),
+            environment: {
+                EXERCISES_TABLE_NAME: table.tableName,
+            }
         });
 
         this.multiplicationLambda = new Function(this, 'EvaluatorMultiplicationLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'multiplication.handler',
-            code: Code.fromAsset('lib/evaluator')
+            code: Code.fromAsset('lib/evaluator'),
+            environment: {
+                EXERCISES_TABLE_NAME: table.tableName,
+            }
         });
 
         this.derivativesLambda = new Function(this, 'EvaluatorDerivativesLambda', {
             runtime: Runtime.PYTHON_3_12,
             handler: 'derivatives.handler',
-            code: Code.fromAsset('lib/evaluator')
+            code: Code.fromAsset('lib/evaluator'),
+            environment: {
+                EXERCISES_TABLE_NAME: table.tableName,
+            }
         });
+
+        table.grantReadWriteData(this.additionLambda);
+        table.grantReadWriteData(this.multiplicationLambda);
+        table.grantReadWriteData(this.derivativesLambda);
 
         // Grant permissions that the Lambdas can consume messages from their respective queues
         this.additionQueue.grantConsumeMessages(this.additionLambda);

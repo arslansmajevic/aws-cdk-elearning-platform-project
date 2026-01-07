@@ -6,7 +6,7 @@ import traceback
 import re
 
 dynamodb = boto3.resource("dynamodb")
-TABLE_NAME = os.environ.get("TABLE_NAME", "ExercisesTable")
+TABLE_NAME = os.environ["EXERCISES_TABLE_NAME"]
 table = dynamodb.Table(TABLE_NAME)
 
 
@@ -85,7 +85,7 @@ def handler(event, context):
             table.put_item(
                 Item={
                     "userId": user_id,
-                    "exerciseId": f"RESULT#{exercise_id}#{timestamp}",
+                    "exerciseId": f"RESULT#{exercise_id}",
                     "entityType": "RESULT",
                     "type": "derivative",
                     "exerciseRef": exercise_id,

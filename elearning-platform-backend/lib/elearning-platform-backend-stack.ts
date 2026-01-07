@@ -40,8 +40,16 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
       description: 'The ARN of the Derivatives Topic',
     });
     
-    const evaluatorConstruct = new EvaluatorConstruct(this, 'EvaluatorConstruct');
-    const statisticsConstruct = new StatisticsConstruct(this, 'StatisticsConstruct');
+    const evaluatorConstruct = new EvaluatorConstruct(
+      this, 
+      'EvaluatorConstruct', 
+      databaseConstruct.dynamoTable
+    );
+    const statisticsConstruct = new StatisticsConstruct(
+      this, 
+      'StatisticsConstruct', 
+      databaseConstruct.dynamoTable
+    );
     const watcherConstruct = new WatcherConstruct(
       this, 
       'WatcherConstruct',
@@ -84,7 +92,8 @@ export class ElearningPlatformBackendStack extends cdk.Stack {
         { function: authenticationConstruct.registerLambda, method: 'POST', resourcePath: 'register' },
         { function: authenticationConstruct.loginLambda, method: 'POST', resourcePath: 'login' },
         { function: authenticationConstruct.refreshTokenLambda, method: 'POST', resourcePath: 'refresh' },
-        { function: authenticationConstruct.listUsersLambda, method: 'GET', resourcePath: 'users', jwtRequired: jwtRequriedFlag }
+        { function: authenticationConstruct.listUsersLambda, method: 'GET', resourcePath: 'users', jwtRequired: jwtRequriedFlag },
+        { function: statisticsConstruct.statisticsLambda, method: 'GET', resourcePath: 'statistics', jwtRequired: jwtRequriedFlag }
       ],
       authenticationConstruct.authorizer
     );

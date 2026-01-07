@@ -4,7 +4,7 @@ import os
 from boto3.dynamodb.conditions import Key, Attr
 
 dynamodb = boto3.resource("dynamodb")
-TABLE_NAME = os.environ.get("TABLE_NAME", "ExercisesTable")
+TABLE_NAME = os.environ["EXERCISES_TABLE_NAME"]
 table = dynamodb.Table(TABLE_NAME)
 
 def handler(event, context):
