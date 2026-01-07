@@ -21,14 +21,12 @@ def handler(event, context):
             }
 
         # 1. Fetch ALL records for this user (Exercises and Results)
-        # We query the table using the Partition Key (userId)
         response = table.query(
             KeyConditionExpression=Key("userId").eq(user_id)
         )
         items = response.get("Items", [])
 
         # 2. Structure data into Quizzes
-        # format: { quiz_id: { "exercises": [], "results": {} } }
         quizzes_data = defaultdict(lambda: {"exercises": [], "results": defaultdict(list)})
 
         for item in items:
@@ -36,11 +34,9 @@ def handler(event, context):
             q_id = item.get("quizId")
 
             if entity_type == "EXERCISE" and q_id:
-                # Store exercise details
                 quizzes_data[q_id]["exercises"].append(item)
             
             elif entity_type == "RESULT":
-                # Store result linked to the exercise reference
                 ex_ref = item.get("exerciseRef")
                 quizzes_data[q_id]["results"][ex_ref].append(item)
 
@@ -48,11 +44,17 @@ def handler(event, context):
 
         # 3. Process each quiz to calculate stats
         for q_id, data in quizzes_data.items():
-            # Sort exercises by ID (assuming standard naming like "EXERCISE#01") 
-            # to determine "lastAnsweredQuestion" order
+            if not data["exercises"]:
+                continue
+
+            # Sort exercises by ID
             sorted_exercises = sorted(data["exercises"], key=lambda x: x["exerciseId"])
             
-            exercise_ids = [ex["exerciseId"] for ex in sorted_exercises]
+            # --- UPDATED: Remove prefix from each ID in the list ---
+            exercise_ids = [ex["exerciseId"].replace("EXERCISE#", "") for ex in sorted_exercises]
+            
+            # Extract type from the first exercise
+            exercise_type = sorted_exercises[0].get("type", "unknown")
             
             total_exercises = len(sorted_exercises)
             correct_count = 0
@@ -65,21 +67,17 @@ def handler(event, context):
                 
                 if attempts:
                     attempted_count += 1
-                    last_answered_idx = idx + 1 # 1-based index for questions
+                    last_answered_idx = idx + 1 
                     
-                    # Check if any attempt for this exercise was correct
                     if any(att.get("correct") is True for att in attempts):
                         correct_count += 1
 
-            # Calculations
-            # Score as ratio (correct / total)
             score_ratio = correct_count / total_exercises if total_exercises > 0 else 0
-            
-            # A quiz is finished if all exercises have at least one attempt
             is_finished = (attempted_count >= total_exercises) and total_exercises > 0
 
             output.append({
-                "quizId": q_id.replace("QUIZ#", ""), # Cleaning prefix if exists
+                "quizId": q_id.replace("QUIZ#", ""),
+                "exerciseType": exercise_type,
                 "exerciseIds": exercise_ids,
                 "score": round(score_ratio, 2),
                 "finished": is_finished,
