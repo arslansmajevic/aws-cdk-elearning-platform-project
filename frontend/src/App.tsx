@@ -17,7 +17,7 @@ function App() {
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/test-info/:type" element={<TestInfoPage />} />
         <Route path="/test/:type" element={<TestPage />} />
-        <Route path="/test-results/:type" element={<TestResultsPage />} />
+        <Route path="/results/:quizId" element={<TestResultsPage />} />
         </Routes>
     </Router>
   );

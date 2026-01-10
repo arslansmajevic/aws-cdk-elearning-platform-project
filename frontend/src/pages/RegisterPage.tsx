@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RegisterFormData } from '../types';
+import { register } from '../services/api'; 
 
 // Icons
 import plusIcon from '../assets/icons/plus.svg';
@@ -12,6 +13,9 @@ const RegisterPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [profilePreview, setProfilePreview] = useState<string | null>(null);
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<RegisterFormData>({
     firstName: '',
@@ -26,6 +30,7 @@ const RegisterPage: React.FC = () => {
       ...formData,
       [e.target.name]: e.target.value,
     });
+    if (error) setError(null);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,18 +50,94 @@ const RegisterPage: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     
-    if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match!');
+    // Validate all fields are filled
+    if (!formData.firstName.trim()) {
+      setError('First name is required');
       return;
     }
     
-    // TODO: Connect to backend registration
-    console.log('Registration attempt:', formData);
-    // For now, just navigate to login
-    navigate('/login');
+    if (!formData.lastName.trim()) {
+      setError('Last name is required');
+      return;
+    }
+    
+    if (!formData.email.trim()) {
+      setError('Email is required');
+      return;
+    }
+    
+    if (!formData.password.trim()) {
+      setError('Password is required');
+      return;
+    }
+    
+    if (!formData.confirmPassword.trim()) {
+      setError('Please confirm your password');
+      return;
+    }
+    
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+    
+    // Validate passwords match
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match!');
+      return;
+    }
+    
+    // Validate password strength
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    if (!passwordRegex.test(formData.password)) {
+      setError('Password must be at least 8 characters with uppercase, lowercase, number, and special character (@$!%*?&)');
+      return;
+    }
+    
+    setLoading(true);
+    
+    try {
+      await register({
+        email: formData.email,
+        password: formData.password,
+        givenName: formData.firstName,
+        familyName: formData.lastName,
+      });
+      
+      navigate('/login', { 
+        state: { 
+          message: 'Registration successful! Please login with your credentials.' 
+        } 
+      });
+      
+    } catch (err: any) {
+      console.error('Registration error:', err);
+      
+      // Handle specific error cases
+      const errorMessage = err.message || '';
+      
+    if (errorMessage.toLowerCase().includes('exists') || 
+        errorMessage.toLowerCase().includes('usernameexists') ||
+        errorMessage.toLowerCase().includes('already registered')) {
+          setError('This email is already registered. Please use a different email or login instead.');
+        } else if (errorMessage.includes('InvalidPasswordException')) {
+          setError('Password does not meet requirements. Please use a stronger password.');
+        } else if (errorMessage.includes('InvalidParameterException')) {
+          setError('Invalid email or password format. Please check your input.');
+        } else if (errorMessage.includes('Network')) {
+          setError('Network error. Please check your connection and try again.');
+        } else {
+          setError(errorMessage || 'Registration failed. Please try again.');
+        }
+      } finally {
+        setLoading(false);
+      }
   };
 
   return (
@@ -126,33 +207,11 @@ const RegisterPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-5">
 
-          {/* Profile picture upload */}
-          <div className="flex flex-col items-center mb-4">
-            <div className="relative">
-              <div className="w-24 h-24 rounded-full bg-white/20 border-2 border-white/40 flex items-center justify-center overflow-hidden">
-                {profilePreview ? (
-                  <img src={profilePreview} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-12 h-12 text-white/60">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                  </svg>
-                )}
-              </div>
-              <label className="absolute bottom-0 right-0 bg-pink-500 rounded-full p-2 cursor-pointer hover:bg-pink-600 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-white">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
-                </svg>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-              </label>
+          {error && (
+            <div className="bg-red-500/20 border border-red-500 text-white px-4 py-3 rounded-xl">
+              {error}
             </div>
-            <p className="text-white/60 text-xs mt-2">Profile Picture (Optional)</p>
-          </div>
+          )}
 
           {/* Name fields */}
           <div className="grid grid-cols-2 gap-4">
@@ -165,7 +224,8 @@ const RegisterPage: React.FC = () => {
                 onChange={handleChange}
                 placeholder="John"
                 className="w-full px-4 py-3 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                required
+                
+                disabled={loading}
               />
             </div>
             <div>
@@ -177,7 +237,8 @@ const RegisterPage: React.FC = () => {
                 onChange={handleChange}
                 placeholder="Doe"
                 className="w-full px-4 py-3 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                required
+                
+                disabled={loading}
               />
             </div>
           </div>
@@ -192,7 +253,8 @@ const RegisterPage: React.FC = () => {
               onChange={handleChange}
               placeholder="username@gmail.com"
               className="w-full px-5 py-3 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-              required
+              
+              disabled={loading}
             />
           </div>
 
@@ -207,12 +269,14 @@ const RegisterPage: React.FC = () => {
                 onChange={handleChange}
                 placeholder="Password"
                 className="w-full px-5 py-3 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                required
+                
+                disabled={loading}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                disabled={loading}
               >
                 {showPassword ? (
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
@@ -239,12 +303,14 @@ const RegisterPage: React.FC = () => {
                 onChange={handleChange}
                 placeholder="Password"
                 className="w-full px-5 py-3 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                required
+                
+                disabled={loading}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                disabled={loading}
               >
                 {showConfirmPassword ? (
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
@@ -263,9 +329,10 @@ const RegisterPage: React.FC = () => {
           {/* Submit button */}
           <button
             type="submit"
-            className="w-full bg-gradient-to-r from-pink-500 to-red-500 text-white font-semibold py-4 rounded-xl hover:from-pink-600 hover:to-red-600 transition-all shadow-lg mt-6"
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-pink-500 to-red-500 text-white font-semibold py-4 rounded-xl hover:from-pink-600 hover:to-red-600 transition-all shadow-lg mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Sign up
+            {loading ? 'Signing up...' : 'Sign up'}
           </button>
         </form>
 

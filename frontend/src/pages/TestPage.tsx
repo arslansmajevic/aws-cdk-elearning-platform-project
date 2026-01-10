@@ -1,170 +1,147 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ExerciseType, Exercise, TestSession } from '../types';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { ExerciseType } from '../types';
 import Sidebar from '../components/sidebar';
 import MathQuillInput from '../components/MathQuillInput';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faClock, faArrowRight, faCheckCircle, faTimesCircle } from '@fortawesome/free-solid-svg-icons';
+import { fetchExercises, submitSolution, getUserEmail, fetchProfile, Exercise } from '../services/api';
 
 const TestPage: React.FC = () => {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const quizIdFromUrl = searchParams.get('quizId');
   
-  const [testSession, setTestSession] = useState<TestSession | null>(null);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const [currentAnswer, setCurrentAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [isCorrect, setIsCorrect] = useState(false);
-  const [elapsedTime, setElapsedTime] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isProcessingResults, setIsProcessingResults] = useState(false);
+  const [quizId, setQuizId] = useState<string>('');
 
-  // Timer
   useEffect(() => {
-    if (!testSession) return;
-    
-    const timer = setInterval(() => {
-      const start = new Date(testSession.startTime).getTime();
-      const now = new Date().getTime();
-      setElapsedTime(Math.floor((now - start) / 1000));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [testSession]);
-
-  // Fetch exercises on mount
-  useEffect(() => {
-    fetchExercises();
+    loadExercises();
   }, [type]);
 
-  const fetchExercises = async () => {
-    setIsLoading(true);
-    
-    // TODO: Call backend to fetch 10 exercises
-    setTimeout(() => {
-      const mockExercises: Exercise[] = Array.from({ length: 10 }, (_, i) => ({
-        id: `ex-${i + 1}`,
-        userId: 'user123',
-        type: type as ExerciseType,
-        question: generateMockQuestion(type as ExerciseType, i),
-        isSolved: false,
-        createdAt: new Date().toISOString(),
-      }));
-
-      const session: TestSession = {
-        exerciseType: type as ExerciseType,
-        exercises: mockExercises,
-        currentIndex: 0,
-        answers: [],
-        results: [],
-        startTime: new Date().toISOString(),
-      };
-
-      setTestSession(session);
+  const loadExercises = async () => {
+    try {
+      setIsLoading(true);
+      const email = getUserEmail() || '';
+      
+      const response = await fetchExercises(email);
+      
+      let quizExercises: Exercise[] = [];
+      
+      if (quizIdFromUrl) {
+        quizExercises = response.exercises.filter(
+          ex => ex.quizId === `QUIZ#${quizIdFromUrl}` && ex.type === type && !ex.solved
+        );
+        setQuizId(quizIdFromUrl);
+      } else {
+        const exercisesByQuiz = response.exercises
+          .filter(ex => ex.type === type && !ex.solved)
+          .reduce((acc, ex) => {
+            const qid = ex.quizId;
+            if (!acc[qid]) acc[qid] = [];
+            acc[qid].push(ex);
+            return acc;
+          }, {} as Record<string, Exercise[]>);
+        
+        const firstQuizId = Object.keys(exercisesByQuiz)[0];
+        if (firstQuizId) {
+          quizExercises = exercisesByQuiz[firstQuizId];
+          setQuizId(firstQuizId.replace('QUIZ#', ''));
+        }
+      }
+      
+      if (quizExercises.length === 0) {
+        alert('No exercises available. Please try again.');
+        navigate('/dashboard');
+        return;
+      }
+      
+      quizExercises.sort((a, b) => 
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+      
+      setExercises(quizExercises);
+      
+    } catch (error) {
+      console.error('Error loading exercises:', error);
+      alert('Failed to load exercises. Please try again.');
+      navigate('/dashboard');
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
-  const generateMockQuestion = (exerciseType: ExerciseType, index: number): string => {
-    const seed = index + 1;
-    switch (exerciseType) {
-      case ExerciseType.ADDITION:
-        return `${seed * 5 + 10} + ${seed * 3 + 7}`;
-      case ExerciseType.MULTIPLICATION:
-        return `${seed + 2} × ${seed + 3}`;
-      case ExerciseType.DERIVATIVES:
-        return `f(x) = ${seed}x² + ${seed * 2}x + ${seed}`;
-      default:
-        return '';
+  const waitForResults = async (quizId: string, userId: string) => {
+    console.log('Waiting for results to be processed...');
+    
+    const maxAttempts = 20;
+    const delayMs = 1000;
+    
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const profileData = await fetchProfile(userId);
+        const currentQuiz = profileData.find(q => q.quizId === quizId);
+        
+        if (currentQuiz) {
+          if (currentQuiz.lastAnsweredQuestion === exercises.length) {
+            console.log('All results processed!');
+            return;
+          }
+        }
+        
+        console.log(`Attempt ${attempt + 1}/${maxAttempts}: Still processing...`);
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+        
+      } catch (error) {
+        console.error('Error checking results:', error);
+      }
     }
+    
+    console.log('Timeout waiting for results, showing anyway...');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!currentAnswer.trim() || !testSession) return;
+    if (!currentAnswer.trim()) return;
 
     setIsSubmitting(true);
 
-    // TODO: Call backend API to validate answer
-    const currentExercise = testSession.exercises[testSession.currentIndex];
-    const mockCorrectAnswer = getMockAnswer(currentExercise);
-    const correct = currentAnswer.trim() === mockCorrectAnswer;
+    try {
+      const currentExercise = exercises[currentIndex];
+      const email = getUserEmail() || '';
+      
+      await submitSolution(
+        email,
+        currentExercise.exerciseId,
+        currentAnswer.trim(),
+        type || ''
+      );
+      
+      console.log('Solution submitted successfully');
+      
+      const nextIndex = currentIndex + 1;
 
-    setIsCorrect(correct);
-    setShowFeedback(true);
+      if (nextIndex >= exercises.length) {
+        setIsProcessingResults(true);
+        await waitForResults(quizId, email);
+        navigate(`/results/${quizId}`);
+        return;
+      }
 
-    // Update session
-    const updatedAnswers = [...testSession.answers, currentAnswer];
-    const updatedResults = [...testSession.results, correct];
-
-    setTestSession({
-      ...testSession,
-      answers: updatedAnswers,
-      results: updatedResults,
-    });
-
-    setIsSubmitting(false);
-
-    // Auto-advance after 1.5 seconds
-    setTimeout(() => {
-      handleNext(updatedAnswers, updatedResults);
-    }, 1500);
-  };
-
-  const getMockAnswer = (exercise: Exercise): string => {
-    // TODO: Replace with actual backend 
-    const q = exercise.question;
-    if (exercise.type === ExerciseType.ADDITION) {
-      const parts = q.split('+').map(p => parseInt(p.trim()));
-      return String(parts[0] + parts[1]);
-    } else if (exercise.type === ExerciseType.MULTIPLICATION) {
-      const parts = q.split('×').map(p => parseInt(p.trim()));
-      return String(parts[0] * parts[1]);
-    } else {
-      // Derivatives - simplified mock
-      return '6x + 2';
+      setCurrentAnswer('');
+      setCurrentIndex(nextIndex);
+      setIsSubmitting(false);
+      
+    } catch (error) {
+      console.error('Error submitting solution:', error);
+      alert('Failed to submit answer. Please try again.');
+      setIsSubmitting(false);
     }
-  };
-
-  const handleNext = (answers: string[], results: boolean[]) => {
-    if (!testSession) return;
-
-    const nextIndex = testSession.currentIndex + 1;
-
-    // Check if test is complete
-    if (nextIndex >= testSession.exercises.length) {
-      // Navigate to results page
-      const score = results.filter(r => r).length;
-      navigate(`/test-results/${type}`, {
-        state: {
-          score,
-          totalQuestions: testSession.exercises.length,
-          answers,
-          results,
-          exercises: testSession.exercises,
-          duration: elapsedTime,
-          exerciseType: type,
-        },
-      });
-      return;
-    }
-
-    setCurrentAnswer('');
-    setShowFeedback(false);
-    setIsCorrect(false);
-    
-    setTimeout(() => {
-      setTestSession({
-        ...testSession,
-        currentIndex: nextIndex,
-      });
-    }, 50);
-  };
-
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   const getGradient = () => {
@@ -180,19 +157,69 @@ const TestPage: React.FC = () => {
     }
   };
 
-  if (isLoading || !testSession) {
+  // Loading quiz
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex">
         <Sidebar />
         <div className="ml-[300px] flex-1 flex items-center justify-center">
-          <p className="text-2xl text-gray-500">Loading test...</p>
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-purple-500 mx-auto mb-4"></div>
+            <p className="text-2xl text-gray-700 font-semibold">Loading Quiz...</p>
+          </div>
         </div>
       </div>
     );
   }
 
-  const currentExercise = testSession.exercises[testSession.currentIndex];
-  const progress = ((testSession.currentIndex + 1) / testSession.exercises.length) * 100;
+  // Processing results
+  if (isProcessingResults) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex">
+        <Sidebar />
+        <div className="ml-[300px] flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <div className="relative">
+              <div className="animate-spin rounded-full h-20 w-20 border-b-4 border-pink-500 mx-auto mb-6"></div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className={`w-12 h-12 bg-gradient-to-r ${getGradient()} rounded-full opacity-75 animate-pulse`}></div>
+              </div>
+            </div>
+            <p className="text-3xl text-gray-800 font-bold mb-2">Processing Your Results...</p>
+            <p className="text-gray-600 mb-4">Evaluating your answers</p>
+            <div className="flex justify-center space-x-2">
+              <div className="w-3 h-3 bg-pink-500 rounded-full animate-bounce"></div>
+              <div className="w-3 h-3 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+              <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // No exercises
+  if (exercises.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex">
+        <Sidebar />
+        <div className="ml-[300px] flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-2xl text-gray-500 mb-4">No exercises available</p>
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-3 rounded-xl hover:opacity-90 transition-all"
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const currentExercise = exercises[currentIndex];
+  const progress = ((currentIndex + 1) / exercises.length) * 100;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex">
@@ -201,15 +228,10 @@ const TestPage: React.FC = () => {
       <div className="ml-[300px] flex-1 p-8 flex items-center justify-center">
         <div className="w-full max-w-3xl">
 
-          {/* Timer + Progress */}
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex items-center space-x-2 bg-white rounded-xl px-4 py-2 shadow">
-              <FontAwesomeIcon icon={faClock} className="text-gray-600" />
-              <span className="font-mono text-xl font-bold text-gray-800">{formatTime(elapsedTime)}</span>
-            </div>
-
+          {/* Progress Header */}
+          <div className="flex justify-center items-center mb-6">
             <div className="text-xl font-bold text-gray-700">
-              Question {testSession.currentIndex + 1} of {testSession.exercises.length}
+              Question {currentIndex + 1} of {exercises.length}
             </div>
           </div>
 
@@ -221,13 +243,13 @@ const TestPage: React.FC = () => {
             ></div>
           </div>
 
-          {/* Exercise */}
-          <div className={`bg-gradient-to-br ${getGradient()} rounded-3xl p-12 shadow-2xl text-white mb-6`}>
+          {/* Exercise Card */}
+          <div className={`bg-gradient-to-br ${getGradient()} rounded-3xl p-12 shadow-2xl text-white`}>
             
             <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-8 mb-6">
               <p className="text-sm text-white/80 mb-2">Solve:</p>
               <p className="text-5xl font-bold text-center font-mono">
-                {currentExercise.question}
+                {currentExercise.problem}
               </p>
               {type === 'derivatives' && (
                 <p className="text-sm text-white/80 mt-4 text-center">Find f'(x)</p>
@@ -239,57 +261,43 @@ const TestPage: React.FC = () => {
                 <label className="block text-white/90 mb-3 text-lg font-semibold">Your Answer:</label>
                 
                 {type === 'derivatives' ? (
-                  // MathQuill input for derivatives
                   <div className="relative">
                     <MathQuillInput
-                      key={testSession.currentIndex} 
+                      key={currentIndex} 
                       value={currentAnswer}
                       onChange={setCurrentAnswer}
                       placeholder="e.g., 6x + 2"
-                      disabled={showFeedback}
+                      disabled={isSubmitting}
                       autoFocus={true}
                     />
                   </div>
                 ) : (
-                  // Regular number input for addition/multiplication
                   <input
-                    type="number"
+                    type="text"
                     value={currentAnswer}
                     onChange={(e) => {
                       const value = e.target.value;
-                      if (value === '' || /^-?\d+$/.test(value)) {
+                      if (value === '' || value === '-' || /^-?\d+$/.test(value)) {
                         setCurrentAnswer(value);
                       }
                     }}
                     placeholder="Enter your answer"
                     className="w-full px-6 py-4 rounded-xl text-gray-800 text-2xl text-center focus:outline-none focus:ring-4 focus:ring-white/50 font-mono"
                     autoFocus
-                    disabled={showFeedback}
+                    disabled={isSubmitting}
                   />
                 )}
               </div>
 
-              {!showFeedback && (
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !currentAnswer.trim()}
-                  className="w-full bg-white text-gray-800 font-bold py-4 rounded-xl hover:bg-white/90 transition-all shadow-lg text-xl disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? 'Checking...' : 'Submit Answer'}
-                </button>
-              )}
+              <button
+                type="submit"
+                disabled={isSubmitting || !currentAnswer.trim()}
+                className="w-full bg-white text-gray-800 font-bold py-4 rounded-xl hover:bg-white/90 transition-all shadow-lg text-xl disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? 'Submitting...' : 'Submit Answer'}
+              </button>
             </form>
           </div>
-
-          {showFeedback && (
-            <div className={`${isCorrect ? 'bg-green-100 border-green-500' : 'bg-red-100 border-red-500'} border-2 rounded-2xl p-6 text-center animate-fade-in`}>
-              <p className={`text-3xl font-bold ${isCorrect ? 'text-green-700' : 'text-red-700'} flex items-center justify-center space-x-3`}>
-                <FontAwesomeIcon icon={isCorrect ? faCheckCircle : faTimesCircle} />
-                <span>{isCorrect ? 'Correct!' : 'Incorrect'}</span>
-              </p>
-              <p className="text-gray-600 mt-2">Moving to next question...</p>
-            </div>
-          )}
 
         </div>
       </div>

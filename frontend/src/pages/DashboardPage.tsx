@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/sidebar';
 import ExerciseCard from '../components/exercisecard';
@@ -8,36 +8,77 @@ import { faGraduationCap, faCamera, faCalculator } from '@fortawesome/free-solid
 import plusIcon from '../assets/icons/plus.svg';
 import multiplyIcon from '../assets/icons/multiplication.svg';
 import derivativeIcon from '../assets/icons/derivative.svg';
+import { fetchProfile, getUserEmail, getUserGivenName, getUserFamilyName, Quiz } from '../services/api';
 
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [profilePreview, setProfilePreview] = useState<string | null>(null);
+  
+  const [loading, setLoading] = useState(true);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [userEmail, setUserEmail] = useState('');
+  const [userFirstName, setUserFirstName] = useState('');
+  const [userLastName, setUserLastName] = useState('');
 
-  // TODO: Replace with real user data from backend once we have the websocket 
-  const mockUser = {
-    firstName: 'John',
-    lastName: 'Doe',
-    email: 'test@mail.com',
-    profilePicture: null,
-    exercisesTaken: 15,
-    pointsEarned: 35,
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true);
+      const email = getUserEmail() || '';
+      const firstName = getUserGivenName();
+      const lastName = getUserFamilyName();
+      
+      setUserEmail(email);
+      setUserFirstName(firstName);
+      setUserLastName(lastName);
+      
+      // Fetch quizzes/profile from backend
+      const profileData = await fetchProfile(email);
+      setQuizzes(profileData);
+      
+    } catch (error) {
+      console.error('Error loading dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // TODO: Replace with real user data from backend once we have the websocket 
-  const mockRecentExercises = [
-    {
-      id: '1',
-      type: ExerciseType.MULTIPLICATION,
-      date: '28.11.2025',
-      points: '10/15',
-    },
-    {
-      id: '2',
-      type: ExerciseType.ADDITION,
-      date: '10.11.2025',
-      points: '10/15',
-    },
-  ];
+  // Calculate statistics from quizzes
+  const calculateStats = () => {
+    const totalExercises = quizzes.reduce((sum, quiz) => {
+      return sum + quiz.lastAnsweredQuestion;
+    }, 0);
+    
+    const totalPoints = quizzes.reduce((sum, quiz) => {
+      return sum + Math.round(quiz.score * 10);
+    }, 0);
+    
+    return {
+      exercisesTaken: totalExercises,
+      pointsEarned: totalPoints,
+    };
+  };
+
+  const stats = calculateStats();
+
+  // Get recent exercises from quizzes
+  const getRecentExercises = () => {
+    return quizzes
+      .filter(quiz => quiz.lastAnsweredQuestion > 0)
+      .sort((a, b) => b.lastAnsweredQuestion - a.lastAnsweredQuestion)
+      .slice(0, 2)
+      .map((quiz, index) => ({
+        id: quiz.quizId,
+        type: quiz.exerciseType,
+        date: new Date().toLocaleDateString('en-GB'), // TODO: Add actual date from backend
+        points: `${Math.round(quiz.score * 10)}/10`,
+      }));
+  };
+
+  const recentExercises = getRecentExercises();
 
   const handleExerciseClick = (type: ExerciseType) => {
     navigate(`/test-info/${type}`);
@@ -54,6 +95,14 @@ const DashboardPage: React.FC = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex items-center justify-center">
+        <div className="text-2xl font-semibold text-gray-600">Loading...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex">
       
@@ -62,12 +111,12 @@ const DashboardPage: React.FC = () => {
       {/* Main Content */}
       <div className="ml-[300px] flex-1 p-8 pt-12">
         
-        {/* Welcome Message */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-gray-600">
-            Ready for some math, {mockUser.firstName}? <FontAwesomeIcon icon={faCalculator} />
-          </h1>
-        </div>
+      {/* Welcome Message */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-gray-600">
+          Ready for some math, {userFirstName}? <FontAwesomeIcon icon={faCalculator} />
+        </h1>
+      </div>
 
         {/* Exercises Section */}
         <div className="mb-12">
@@ -107,9 +156,9 @@ const DashboardPage: React.FC = () => {
           <div className="flex justify-center mb-6">
             <div className="relative">
               <div className="w-24 h-24 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center overflow-hidden">
-                {profilePreview || mockUser.profilePicture ? (
+                {profilePreview ? (
                   <img 
-                    src={profilePreview || mockUser.profilePicture!} 
+                    src={profilePreview} 
                     alt="Profile" 
                     className="w-full h-full object-cover" 
                   />
@@ -131,48 +180,53 @@ const DashboardPage: React.FC = () => {
 
           {/* User Info */}
           <h3 className="text-center text-xl font-bold text-gray-800">
-            {mockUser.firstName} {mockUser.lastName}
+              {userFirstName} {userLastName}
           </h3>
-          <p className="text-center text-gray-500 text-sm mb-6">{mockUser.email}</p>
-
+          <p className="text-center text-gray-500 text-sm mb-6">{userEmail}</p>
           {/* Stats */}
           <div className="flex justify-around">
             <div className="text-center">
               <p className="text-gray-500 text-xs mb-1">Exercises taken</p>
-              <p className="text-3xl font-bold text-gray-800">{mockUser.exercisesTaken}</p>
+              <p className="text-3xl font-bold text-gray-800">{stats.exercisesTaken}</p>
             </div>
             <div className="text-center">
               <p className="text-gray-500 text-xs mb-1">Points earned</p>
-              <p className="text-3xl font-bold text-gray-800">{mockUser.pointsEarned}</p>
+              <p className="text-3xl font-bold text-gray-800">{stats.pointsEarned}</p>
             </div>
           </div>
         </div>
 
-        {/* Recent Exercises */}
+        {/* Recent Exercises*/}
         <div className="fixed top-[430px] right-8 w-80 z-40">
           <h3 className="text-2xl font-bold text-gray-800 mb-4">Recent exercises</h3>
           
           <div className="space-y-3">
-            {mockRecentExercises.map((exercise) => (
-              <div
-                key={exercise.id}
-                className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-2xl p-4 flex items-center space-x-4 shadow-md"
-              >
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center flex-shrink-0">
-                  <FontAwesomeIcon 
-                    icon={faGraduationCap} 
-                    className="text-purple-500 text-xl" 
-                  />
-                </div>
+            {recentExercises.length > 0 ? (
+              recentExercises.map((exercise) => (
+                <div
+                  key={exercise.id}
+                  className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-2xl p-4 flex items-center space-x-4 shadow-md"
+                >
+                  <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center flex-shrink-0">
+                    <FontAwesomeIcon 
+                      icon={faGraduationCap} 
+                      className="text-purple-500 text-xl" 
+                    />
+                  </div>
 
-                {/* Info */}
-                <div className="flex-1">
-                  <h4 className="font-bold text-gray-800 capitalize text-sm">{exercise.type}</h4>
-                  <p className="text-xs text-gray-600">Date: {exercise.date}</p>
-                  <p className="text-xs text-gray-600">Points: {exercise.points}</p>
+                  {/* Info */}
+                  <div className="flex-1">
+                    <h4 className="font-bold text-gray-800 capitalize text-sm">{exercise.type}</h4>
+                    <p className="text-xs text-gray-600">Date: {exercise.date}</p>
+                    <p className="text-xs text-gray-600">Points: {exercise.points}</p>
+                  </div>
                 </div>
+              ))
+            ) : (
+              <div className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-2xl p-4 text-center">
+                <p className="text-gray-600 text-sm">No exercises completed yet</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LoginFormData } from '../types';
+import { login } from '../services/api'; 
 
 // Icons
 import plusIcon from '../assets/icons/plus.svg';
@@ -9,7 +10,14 @@ import derivativeIcon from '../assets/icons/derivative.svg';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(
+    location.state?.message || null
+  );
 
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
@@ -21,12 +29,60 @@ const LoginPage: React.FC = () => {
       ...formData,
       [e.target.name]: e.target.value,
     });
+    // Clear error when user starts typing
+    if (error) setError(null);
+    if (successMessage) setSuccessMessage(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Login attempt:', formData);
-    navigate('/dashboard');
+    setError(null);
+    
+    // Validate fields are not empty
+    if (!formData.email.trim()) {
+      setError('Email is required');
+      return;
+    }
+    
+    if (!formData.password.trim()) {
+      setError('Password is required');
+      return;
+    }
+    
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+    
+    setLoading(true);
+    
+    try {
+      await login(formData.email, formData.password);
+      navigate('/dashboard');
+      
+    } catch (err: any) {
+      console.error('Login error:', err);
+      
+      const errorMessage = err.message || '';
+      
+      if (errorMessage.includes('Incorrect username or password')) {
+        setError('Incorrect email or password. Please try again.');
+      } else if (errorMessage.includes('User does not exist')) {
+        setError('No account found with this email address.');
+      } else if (errorMessage.includes('NotAuthorizedException')) {
+        setError('Incorrect email or password. Please try again.');
+      } else if (errorMessage.includes('UserNotFoundException')) {
+        setError('No account found with this email address.');
+      } else if (errorMessage.includes('Network')) {
+        setError('Network error. Please check your connection and try again.');
+      } else {
+        setError('Login failed. Please check your credentials and try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -96,6 +152,18 @@ const LoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-6">
 
+          {successMessage && (
+            <div className="bg-green-500/20 border border-green-500 text-white px-4 py-3 rounded-xl">
+              {successMessage}
+            </div>
+          )}
+
+          {error && (
+            <div className="bg-red-500/20 border border-red-500 text-white px-4 py-3 rounded-xl">
+              {error}
+            </div>
+          )}
+
           {/* Email */}
           <div>
             <label className="text-white text-base block mb-2">Email</label>
@@ -106,7 +174,7 @@ const LoginPage: React.FC = () => {
               onChange={handleChange}
               placeholder="username@gmail.com"
               className="w-full px-5 py-3.5 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-              required
+              disabled={loading}
             />
           </div>
 
@@ -122,13 +190,15 @@ const LoginPage: React.FC = () => {
                 onChange={handleChange}
                 placeholder="Password"
                 className="w-full px-5 py-3.5 rounded-xl bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                required
+                
+                disabled={loading}
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                disabled={loading}
               >
                 {showPassword ? (
                 <svg xmlns="http://www.w3.org/2000/svg" 
@@ -150,26 +220,21 @@ const LoginPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="text-right mt-2">
-              <a href="#" className="text-white text-sm hover:underline">
-                Forgot Password?
-              </a>
-            </div>
           </div>
 
-          {/* Submit button */}
           <button
             type="submit"
-            className="w-full bg-gradient-to-r from-pink-500 to-red-500 text-white font-semibold py-4 rounded-xl hover:from-pink-600 hover:to-red-600 transition-all shadow-lg"
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-pink-500 to-red-500 text-white font-semibold py-4 rounded-xl hover:from-pink-600 hover:to-red-600 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Sign in
+            {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
         {/* Register */}
         <div className="text-center mt-8">
           <p className="text-white text-base">
-            Don’t have an account yet?{" "}
+            Don't have an account yet?{" "}
             <Link to="/register" className="font-semibold hover:underline">
               Register for free
             </Link>
