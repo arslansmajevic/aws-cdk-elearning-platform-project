@@ -39,7 +39,6 @@ const TestPage: React.FC = () => {
       let total = 10;
       
       if (quizIdFromUrl) {
-        // Continuing existing quiz - same as before
         
         const profileData = await fetchProfile(email);
         const currentQuiz = profileData.find(q => q.quizId === quizIdFromUrl);
@@ -103,10 +102,8 @@ const TestPage: React.FC = () => {
         setTotalQuestions(total);
         
       } else {
-        // Starting new quiz - UPDATED LOGIC
         console.log('=== STARTING NEW QUIZ ===');
         
-        // Get profile to check which quizzes are finished
         const profileData = await fetchProfile(email);
         const finishedQuizIds = new Set(
           profileData
@@ -116,7 +113,6 @@ const TestPage: React.FC = () => {
         
         console.log('Finished Quiz IDs:', Array.from(finishedQuizIds));
         
-        // Group exercises by quiz, excluding finished quizzes and solved exercises
         const exercisesByQuiz = response.exercises
           .filter(ex => {
             const isRightType = ex.type === normalizedType;
@@ -140,7 +136,6 @@ const TestPage: React.FC = () => {
           setQuizId(firstQuizId.replace('QUIZ#', ''));
           total = quizExercises.length;
           
-          // Sort by creation time
           quizExercises.sort((a, b) => 
             new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
           );
@@ -406,3 +401,4 @@ const TestPage: React.FC = () => {
 };
 
 export default TestPage;
+

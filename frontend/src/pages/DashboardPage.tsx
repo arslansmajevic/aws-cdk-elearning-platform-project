@@ -20,7 +20,6 @@ import {
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 
-// Register Chart.js components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -90,7 +89,7 @@ const DashboardPage: React.FC = () => {
         id: quiz.quizId,
         type: quiz.exerciseType,
         date: new Date().toLocaleDateString('en-GB'),
-        points: `${quiz.score * 10}/100`, // ← Score is 0-10, multiply by 10
+        points: `${quiz.score * 10}/100`, 
       }));
   };
 
@@ -102,24 +101,21 @@ const DashboardPage: React.FC = () => {
     console.log('=== STATISTICS DEBUG ===');
     console.log('Finished Quizzes:', finishedQuizzes);
     
-    // Backend score is already 0-10, use directly!
     const additionScores = finishedQuizzes
       .filter(q => q.exerciseType === 'addition')
-      .map(q => q.score); // ← Just use q.score directly, no math!
-    
+      .map(q => q.score);
     const multiplicationScores = finishedQuizzes
       .filter(q => q.exerciseType === 'multiplication')
-      .map(q => q.score); // ← Just use q.score directly
+      .map(q => q.score); 
     
     const derivativeScores = finishedQuizzes
       .filter(q => q.exerciseType === 'derivative')
-      .map(q => q.score); // ← Just use q.score directly
+      .map(q => q.score);
     
     console.log('Addition Scores:', additionScores);
     console.log('Multiplication Scores:', multiplicationScores);
     console.log('Derivative Scores:', derivativeScores);
     
-    // Count frequency of each score (0-10)
     const countScores = (scores: number[]) => {
       const counts = Array(11).fill(0);
       scores.forEach(score => {

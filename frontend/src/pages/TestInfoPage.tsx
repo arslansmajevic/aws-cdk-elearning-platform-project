@@ -174,7 +174,7 @@ const TestInfoPage: React.FC = () => {
               </div>
             ) : (
             <div className="space-y-3 max-h-96 overflow-y-auto">
-              {quizzes.map((quiz) => ( // ← Remove index, we don't need quiz numbers
+              {quizzes.map((quiz) => ( 
                 <div
                   key={quiz.quizId}
                   className={`rounded-xl p-4 shadow-sm border-2 ${
