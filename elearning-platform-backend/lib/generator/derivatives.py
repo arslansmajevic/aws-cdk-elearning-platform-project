@@ -68,7 +68,8 @@ def handler(event, context):
                         "expression": polynomial,  # for evaluator
                         "solved": False,
                         "createdAt": datetime.utcnow().isoformat(),
-                        "quizId": quiz_id
+                        "quizId": quiz_id,
+                        "newQuizGenerated": False
                     }
                 )
 

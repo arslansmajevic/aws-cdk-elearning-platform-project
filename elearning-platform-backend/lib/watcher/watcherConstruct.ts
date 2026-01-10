@@ -22,7 +22,7 @@ export class WatcherConstruct extends Construct {
             }
         });
 
-        dynamoDB.grantReadData(this.watcherLambda);
+        dynamoDB.grantReadWriteData(this.watcherLambda);
 
         // 2. Add DynamoDB Stream as the trigger
         this.watcherLambda.addEventSource(new DynamoEventSource(dynamoDB, {
