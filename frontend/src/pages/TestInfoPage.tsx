@@ -26,10 +26,17 @@ const TestInfoPage: React.FC = () => {
       const email = getUserEmail() || '';
       const profileData = await fetchProfile(email);
       
-      // Filter quizzes for specific exercise type
       const filteredQuizzes = profileData.filter(
-        quiz => quiz.exerciseType === type
+        quiz => quiz.exerciseType === type && 
+                (quiz.lastAnsweredQuestion > 0 || quiz.finished)
       );
+      
+      filteredQuizzes.sort((a, b) => {
+        if (!a.finished && b.finished) return -1;
+        if (a.finished && !b.finished) return 1;
+        
+        return 0;
+      });
       
       setQuizzes(filteredQuizzes);
     } catch (error) {
@@ -59,9 +66,9 @@ const TestInfoPage: React.FC = () => {
           gradient: 'from-purple-400 via-pink-400 to-blue-500',
           example: '8 × 7 = ?',
         };
-      case 'derivatives':
+      case 'derivative':
         return {
-          title: 'Derivatives Test',
+          title: 'Derivative Test',
           description: 'Test your calculus skills by finding derivatives of 10 functions',
           icon: derivativeIcon,
           rotation: 'rotate-[347deg]',
@@ -130,7 +137,7 @@ const TestInfoPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="text-4xl font-bold mb-2">10</div>
+                  <div className="text-4xl font-bold mb-2">100</div>
                   <div className="text-sm text-white/80">Points Possible</div>
                 </div>
 
@@ -166,93 +173,80 @@ const TestInfoPage: React.FC = () => {
                 <p className="text-gray-500 text-sm mt-2">Start your first quiz to see your history here!</p>
               </div>
             ) : (
-              <div className="space-y-3 max-h-96 overflow-y-auto">
-                {quizzes.map((quiz, index) => (
-                  <div
-                    key={quiz.quizId}
-                    className={`rounded-xl p-4 shadow-sm border-2 ${
-                      quiz.finished
-                        ? 'bg-green-50 border-green-200'
-                        : 'bg-orange-50 border-orange-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      
-                      {/* Status & Number */}
-                      <div className="flex items-center space-x-3 flex-shrink-0">
-                        <FontAwesomeIcon
-                          icon={quiz.finished ? faCheckCircle : faSpinner}
-                          className={`text-lg ${
-                            quiz.finished ? 'text-green-600' : 'text-orange-600'
-                          }`}
-                        />
-                        <div>
-                          <p className="font-bold text-gray-800 text-sm">
-                            Quiz #{quizzes.length - index}
-                          </p>
-                          <p className={`text-xs ${
-                            quiz.finished ? 'text-green-700' : 'text-orange-700'
-                          }`}>
-                            {quiz.finished ? 'Completed' : 'In Progress'}
-                          </p>
-                        </div>
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {quizzes.map((quiz) => ( // ← Remove index, we don't need quiz numbers
+                <div
+                  key={quiz.quizId}
+                  className={`rounded-xl p-4 shadow-sm border-2 ${
+                    quiz.finished
+                      ? 'bg-green-50 border-green-200'
+                      : 'bg-orange-50 border-orange-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    
+                    {/* Status - Remove Quiz Number */}
+                    <div className="flex items-center space-x-3 flex-shrink-0">
+                      <FontAwesomeIcon
+                        icon={quiz.finished ? faCheckCircle : faSpinner}
+                        className={`text-lg ${
+                          quiz.finished ? 'text-green-600' : 'text-orange-600'
+                        }`}
+                      />
+                      <div>
+                        <p className={`text-xs ${
+                          quiz.finished ? 'text-green-700' : 'text-orange-700'
+                        }`}>
+                          {quiz.finished ? 'Completed' : 'In Progress'}
+                        </p>
                       </div>
+                    </div>
 
-                      {/* Stats */}
-                      <div className="flex items-center space-x-6 flex-1 justify-center">
-                        <div className="text-center">
-                          <p className="text-xs text-gray-600">Progress</p>
-                          <p className="text-lg font-bold text-gray-800">
-                            {quiz.lastAnsweredQuestion}/{quiz.exerciseIds.length}
-                          </p>
-                        </div>
+                    {/* Stats - Remove Progress Bar, Conditional Score */}
+                    <div className="flex items-center space-x-6 flex-1 justify-center">
+                      <div className="text-center">
+                        <p className="text-xs text-gray-600">Progress</p>
+                        <p className="text-lg font-bold text-gray-800">
+                          {quiz.lastAnsweredQuestion}/{quiz.exerciseIds.length}
+                        </p>
+                      </div>
+                      
+                      {/* Only show score if quiz is finished */}
+                      {quiz.finished && (
                         <div className="text-center">
                           <p className="text-xs text-gray-600">Score</p>
                           <p className="text-lg font-bold text-gray-800">
-                            {Math.round(quiz.score * 10)}/10
+                            {Math.round(quiz.score * 10)}/100
                           </p>
                         </div>
-                        <div className="w-32">
-                          <div className="bg-white rounded-full h-2 overflow-hidden">
-                            <div
-                              className={`h-full ${
-                                quiz.finished
-                                  ? 'bg-green-600'
-                                  : 'bg-orange-600'
-                              }`}
-                              style={{
-                                width: `${(quiz.lastAnsweredQuestion / quiz.exerciseIds.length) * 100}%`,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Action Button */}
-                      <div className="flex-shrink-0">
-                        {quiz.finished ? (
-                          <button
-                            onClick={() => handleViewResults(quiz.quizId)}
-                            className="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors text-sm flex items-center space-x-2"
-                          >
-                            <FontAwesomeIcon icon={faEye} />
-                            <span>View</span>
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleContinueQuiz(quiz.quizId)}
-                            className="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors text-sm flex items-center space-x-2"
-                          >
-                            <FontAwesomeIcon icon={faPlay} />
-                            <span>Continue</span>
-                          </button>
-                        )}
-                      </div>
-
+                      )}
                     </div>
+
+                    {/* Action Button */}
+                    <div className="flex-shrink-0">
+                      {quiz.finished ? (
+                        <button
+                          onClick={() => handleViewResults(quiz.quizId)}
+                          className="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors text-sm flex items-center space-x-2"
+                        >
+                          <FontAwesomeIcon icon={faEye} />
+                          <span>View</span>
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleContinueQuiz(quiz.quizId)}
+                          className="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors text-sm flex items-center space-x-2"
+                        >
+                          <FontAwesomeIcon icon={faPlay} />
+                          <span>Continue</span>
+                        </button>
+                      )}
+                    </div>
+
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
+            </div>
             )}
           </div>
 

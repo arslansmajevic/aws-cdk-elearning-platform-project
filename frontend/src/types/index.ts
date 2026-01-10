@@ -2,7 +2,7 @@
 export enum ExerciseType {
   ADDITION = 'addition',
   MULTIPLICATION = 'multiplication',
-  DERIVATIVES = 'derivatives'
+  DERIVATIVE = 'derivative'
 }
 
 // User interface

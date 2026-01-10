@@ -18,6 +18,8 @@ const TestPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessingResults, setIsProcessingResults] = useState(false);
   const [quizId, setQuizId] = useState<string>('');
+  const [questionOffset, setQuestionOffset] = useState(0);
+  const [totalQuestions, setTotalQuestions] = useState(10);
 
   useEffect(() => {
     loadExercises();
@@ -30,16 +32,99 @@ const TestPage: React.FC = () => {
       
       const response = await fetchExercises(email);
       
+      const normalizedType = type === 'derivatives' ? 'derivative' : type;
+      
       let quizExercises: Exercise[] = [];
+      let offset = 0;
+      let total = 10;
       
       if (quizIdFromUrl) {
-        quizExercises = response.exercises.filter(
-          ex => ex.quizId === `QUIZ#${quizIdFromUrl}` && ex.type === type && !ex.solved
+        // Continuing existing quiz - same as before
+        
+        const profileData = await fetchProfile(email);
+        const currentQuiz = profileData.find(q => q.quizId === quizIdFromUrl);
+        
+        if (!currentQuiz) {
+          alert('Quiz not found');
+          navigate('/dashboard');
+          return;
+        }
+        
+        offset = currentQuiz.lastAnsweredQuestion;
+        total = currentQuiz.exerciseIds.length;
+        
+        console.log('=== CONTINUING QUIZ ===');
+        console.log('Quiz ID:', quizIdFromUrl);
+        console.log('Last Answered Question:', offset);
+        console.log('Total Questions:', total);
+        console.log('Exercise IDs in Quiz:', currentQuiz.exerciseIds);
+        
+        const allQuizExercises = response.exercises.filter(
+          ex => ex.quizId === `QUIZ#${quizIdFromUrl}` && ex.type === normalizedType
         );
+        
+        console.log('All Quiz Exercises Found:', allQuizExercises.length);
+        
+        allQuizExercises.sort((a, b) => 
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+        
+        const exerciseMap = new Map(
+          allQuizExercises.map(ex => [ex.exerciseId.replace('EXERCISE#', ''), ex])
+        );
+        
+        console.log('Exercise Map Keys:', Array.from(exerciseMap.keys()));
+        
+        const remainingExerciseIds = currentQuiz.exerciseIds.slice(offset);
+        
+        console.log('Remaining Exercise IDs (from offset):', remainingExerciseIds);
+        console.log('Should load:', remainingExerciseIds.length, 'exercises');
+        
+        quizExercises = remainingExerciseIds
+          .map(id => {
+            const exercise = exerciseMap.get(id);
+            if (!exercise) {
+              console.warn('Exercise not found for ID:', id);
+            }
+            return exercise;
+          })
+          .filter((ex): ex is Exercise => ex !== undefined);
+        
+        console.log('Loaded Exercises:', quizExercises.length);
+        console.log('Exercise Details:', quizExercises.map((ex, i) => ({
+          index: i,
+          id: ex.exerciseId,
+          problem: ex.problem,
+          solved: ex.solved
+        })));
+        
         setQuizId(quizIdFromUrl);
+        setQuestionOffset(offset);
+        setTotalQuestions(total);
+        
       } else {
+        // Starting new quiz - UPDATED LOGIC
+        console.log('=== STARTING NEW QUIZ ===');
+        
+        // Get profile to check which quizzes are finished
+        const profileData = await fetchProfile(email);
+        const finishedQuizIds = new Set(
+          profileData
+            .filter(q => q.finished || q.lastAnsweredQuestion === q.exerciseIds.length)
+            .map(q => q.quizId)
+        );
+        
+        console.log('Finished Quiz IDs:', Array.from(finishedQuizIds));
+        
+        // Group exercises by quiz, excluding finished quizzes and solved exercises
         const exercisesByQuiz = response.exercises
-          .filter(ex => ex.type === type && !ex.solved)
+          .filter(ex => {
+            const isRightType = ex.type === normalizedType;
+            const isNotSolved = !ex.solved;
+            const isNotFinished = !finishedQuizIds.has(ex.quizId.replace('QUIZ#', ''));
+            
+            return isRightType && isNotSolved && isNotFinished;
+          })
           .reduce((acc, ex) => {
             const qid = ex.quizId;
             if (!acc[qid]) acc[qid] = [];
@@ -47,11 +132,25 @@ const TestPage: React.FC = () => {
             return acc;
           }, {} as Record<string, Exercise[]>);
         
+        console.log('Available Quizzes (not finished):', Object.keys(exercisesByQuiz));
+        
         const firstQuizId = Object.keys(exercisesByQuiz)[0];
         if (firstQuizId) {
           quizExercises = exercisesByQuiz[firstQuizId];
           setQuizId(firstQuizId.replace('QUIZ#', ''));
+          total = quizExercises.length;
+          
+          // Sort by creation time
+          quizExercises.sort((a, b) => 
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+          
+          console.log('New Quiz ID:', firstQuizId);
+          console.log('Total Exercises:', total);
         }
+        
+        setQuestionOffset(0);
+        setTotalQuestions(total);
       }
       
       if (quizExercises.length === 0) {
@@ -60,11 +159,8 @@ const TestPage: React.FC = () => {
         return;
       }
       
-      quizExercises.sort((a, b) => 
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      );
-      
       setExercises(quizExercises);
+      setCurrentIndex(0);
       
     } catch (error) {
       console.error('Error loading exercises:', error);
@@ -87,7 +183,7 @@ const TestPage: React.FC = () => {
         const currentQuiz = profileData.find(q => q.quizId === quizId);
         
         if (currentQuiz) {
-          if (currentQuiz.lastAnsweredQuestion === exercises.length) {
+          if (currentQuiz.lastAnsweredQuestion === totalQuestions) {
             console.log('All results processed!');
             return;
           }
@@ -115,11 +211,13 @@ const TestPage: React.FC = () => {
       const currentExercise = exercises[currentIndex];
       const email = getUserEmail() || '';
       
+      const normalizedType = type === 'derivatives' ? 'derivative' : type;
+      
       await submitSolution(
         email,
         currentExercise.exerciseId,
         currentAnswer.trim(),
-        type || ''
+        normalizedType || ''
       );
       
       console.log('Solution submitted successfully');
@@ -150,6 +248,7 @@ const TestPage: React.FC = () => {
         return 'from-cyan-400 via-blue-400 to-purple-500';
       case 'multiplication':
         return 'from-purple-400 via-pink-400 to-blue-500';
+      case 'derivative':
       case 'derivatives':
         return 'from-pink-400 via-red-400 to-orange-400';
       default:
@@ -219,7 +318,8 @@ const TestPage: React.FC = () => {
   }
 
   const currentExercise = exercises[currentIndex];
-  const progress = ((currentIndex + 1) / exercises.length) * 100;
+  const absoluteQuestionNumber = questionOffset + currentIndex + 1;
+  const progress = ((absoluteQuestionNumber) / totalQuestions) * 100;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-pink-50 to-purple-50 flex">
@@ -231,7 +331,7 @@ const TestPage: React.FC = () => {
           {/* Progress Header */}
           <div className="flex justify-center items-center mb-6">
             <div className="text-xl font-bold text-gray-700">
-              Question {currentIndex + 1} of {exercises.length}
+              Question {absoluteQuestionNumber} of {totalQuestions}
             </div>
           </div>
 
@@ -251,7 +351,7 @@ const TestPage: React.FC = () => {
               <p className="text-5xl font-bold text-center font-mono">
                 {currentExercise.problem}
               </p>
-              {type === 'derivatives' && (
+              {(type === 'derivative' || type === 'derivatives') && (
                 <p className="text-sm text-white/80 mt-4 text-center">Find f'(x)</p>
               )}
             </div>
@@ -260,7 +360,7 @@ const TestPage: React.FC = () => {
               <div className="mb-6">
                 <label className="block text-white/90 mb-3 text-lg font-semibold">Your Answer:</label>
                 
-                {type === 'derivatives' ? (
+                {(type === 'derivative' || type === 'derivatives') ? (
                   <div className="relative">
                     <MathQuillInput
                       key={currentIndex} 

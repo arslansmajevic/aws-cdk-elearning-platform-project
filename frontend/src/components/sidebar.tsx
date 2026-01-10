@@ -25,7 +25,7 @@ const Sidebar: React.FC = () => {
   const exerciseTypes = [
     { path: "/test-info/addition", label: "Addition", icon: faPlus },
     { path: "/test-info/multiplication", label: "Multiplication", icon: faTimes },
-    { path: "/test-info/derivatives", label: "Derivatives", icon: faSquareRootVariable },
+    { path: "/test-info/derivative", label: "Derivative", icon: faSquareRootVariable },
   ];
 
   const bottomMenuItems = [

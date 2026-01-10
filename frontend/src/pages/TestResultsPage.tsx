@@ -86,7 +86,7 @@ const TestResultsPage: React.FC = () => {
   ).length;
   
   const totalQuestions = exerciseDetails.length;
-  const points = correctAnswers; 
+  const points = correctAnswers * 10; 
   const percentage = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
   const calculateGrade = (score: number, total: number): number => {
@@ -154,7 +154,7 @@ const TestResultsPage: React.FC = () => {
               </div>
 
               <div className="text-center">
-                <div className="text-4xl font-bold mb-2">{points}</div>
+                <div className="text-4xl font-bold mb-2">{points}/100</div>
                 <div className="text-sm text-white/80">Points</div>
               </div>
 
@@ -228,14 +228,6 @@ const TestResultsPage: React.FC = () => {
                           {userAnswer}
                         </p>
                       </div>
-                      {!isCorrect && (
-                        <div>
-                          <p className="text-sm text-gray-500">Correct Answer:</p>
-                          <p className="font-mono font-bold text-lg text-green-600">
-                            {exercise.solution || 'N/A'}
-                          </p>
-                        </div>
-                      )}
                     </div>
                   </div>
                 );

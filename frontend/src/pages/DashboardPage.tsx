@@ -9,6 +9,26 @@ import plusIcon from '../assets/icons/plus.svg';
 import multiplyIcon from '../assets/icons/multiplication.svg';
 import derivativeIcon from '../assets/icons/derivative.svg';
 import { fetchProfile, getUserEmail, getUserGivenName, getUserFamilyName, Quiz } from '../services/api';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+import { Bar } from 'react-chartjs-2';
+
+// Register Chart.js components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -35,7 +55,6 @@ const DashboardPage: React.FC = () => {
       setUserFirstName(firstName);
       setUserLastName(lastName);
       
-      // Fetch quizzes/profile from backend
       const profileData = await fetchProfile(email);
       setQuizzes(profileData);
       
@@ -46,14 +65,13 @@ const DashboardPage: React.FC = () => {
     }
   };
 
-  // Calculate statistics from quizzes
   const calculateStats = () => {
     const totalExercises = quizzes.reduce((sum, quiz) => {
       return sum + quiz.lastAnsweredQuestion;
     }, 0);
     
     const totalPoints = quizzes.reduce((sum, quiz) => {
-      return sum + Math.round(quiz.score * 10);
+      return sum + (quiz.score * 10); 
     }, 0);
     
     return {
@@ -61,10 +79,8 @@ const DashboardPage: React.FC = () => {
       pointsEarned: totalPoints,
     };
   };
-
   const stats = calculateStats();
 
-  // Get recent exercises from quizzes
   const getRecentExercises = () => {
     return quizzes
       .filter(quiz => quiz.lastAnsweredQuestion > 0)
@@ -73,12 +89,103 @@ const DashboardPage: React.FC = () => {
       .map((quiz, index) => ({
         id: quiz.quizId,
         type: quiz.exerciseType,
-        date: new Date().toLocaleDateString('en-GB'), // TODO: Add actual date from backend
-        points: `${Math.round(quiz.score * 10)}/10`,
+        date: new Date().toLocaleDateString('en-GB'),
+        points: `${quiz.score * 10}/100`, // ← Score is 0-10, multiply by 10
       }));
   };
 
   const recentExercises = getRecentExercises();
+
+  const getStatisticsData = () => {
+    const finishedQuizzes = quizzes.filter(q => q.finished);
+    
+    console.log('=== STATISTICS DEBUG ===');
+    console.log('Finished Quizzes:', finishedQuizzes);
+    
+    // Backend score is already 0-10, use directly!
+    const additionScores = finishedQuizzes
+      .filter(q => q.exerciseType === 'addition')
+      .map(q => q.score); // ← Just use q.score directly, no math!
+    
+    const multiplicationScores = finishedQuizzes
+      .filter(q => q.exerciseType === 'multiplication')
+      .map(q => q.score); // ← Just use q.score directly
+    
+    const derivativeScores = finishedQuizzes
+      .filter(q => q.exerciseType === 'derivative')
+      .map(q => q.score); // ← Just use q.score directly
+    
+    console.log('Addition Scores:', additionScores);
+    console.log('Multiplication Scores:', multiplicationScores);
+    console.log('Derivative Scores:', derivativeScores);
+    
+    // Count frequency of each score (0-10)
+    const countScores = (scores: number[]) => {
+      const counts = Array(11).fill(0);
+      scores.forEach(score => {
+        if (score >= 0 && score <= 10) {
+          counts[score]++;
+        }
+      });
+      return counts;
+    };
+    
+    return {
+      addition: countScores(additionScores),
+      multiplication: countScores(multiplicationScores),
+      derivative: countScores(derivativeScores),
+      hasData: finishedQuizzes.length > 0,
+    };
+  };
+    
+  const statisticsData = getStatisticsData();
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false,
+      },
+      tooltip: {
+        callbacks: {
+          label: function(context: any) {
+            return `${context.parsed.y} quiz${context.parsed.y !== 1 ? 'zes' : ''}`;
+          }
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1,
+        },
+        title: {
+          display: true,
+          text: 'Number of Quizzes',
+        }
+      },
+      x: {
+        title: {
+          display: true,
+          text: 'Score',
+        }
+      }
+    },
+  };
+
+  const createChartData = (data: number[], color: string) => ({
+    labels: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+    datasets: [
+      {
+        data: data,
+        backgroundColor: color,
+        borderRadius: 8,
+        barThickness: 30,
+      },
+    ],
+  });
 
   const handleExerciseClick = (type: ExerciseType) => {
     navigate(`/test-info/${type}`);
@@ -108,21 +215,17 @@ const DashboardPage: React.FC = () => {
       
       <Sidebar />
 
-      {/* Main Content */}
       <div className="ml-[300px] flex-1 p-8 pt-12">
         
-      {/* Welcome Message */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-600">
-          Ready for some math, {userFirstName}? <FontAwesomeIcon icon={faCalculator} />
-        </h1>
-      </div>
+        <div className="mb-8">
+          <h1 className="text-2xl font-semibold text-gray-600">
+            Ready for some math, {userFirstName}? <FontAwesomeIcon icon={faCalculator} />
+          </h1>
+        </div>
 
-        {/* Exercises Section */}
         <div className="mb-12">
           <h2 className="text-4xl font-bold text-gray-800 mb-6">Exercises</h2>
           
-          {/* Exercise Cards */}
           <div className="grid grid-cols-3 gap-5 max-w-4xl">
             <ExerciseCard
               type={ExerciseType.ADDITION}
@@ -141,18 +244,16 @@ const DashboardPage: React.FC = () => {
             />
 
             <ExerciseCard
-              type={ExerciseType.DERIVATIVES}
-              title="Derivatives"
+              type={ExerciseType.DERIVATIVE}
+              title="Derivative"
               gradient="bg-gradient-to-br from-pink-400 via-red-400 to-orange-400"
               icon={<img src={derivativeIcon} alt="derivative" className="w-20 h-20 scale-150 rotate-[347deg]" />}
-              onClick={() => handleExerciseClick(ExerciseType.DERIVATIVES)}
+              onClick={() => handleExerciseClick(ExerciseType.DERIVATIVE)}
             />
           </div>
         </div>
 
-        {/* User Profile Card */}
         <div className="fixed top-24 right-8 bg-white rounded-3xl p-8 shadow-lg w-80 z-40">
-          {/* Profile Picture */}
           <div className="flex justify-center mb-6">
             <div className="relative">
               <div className="w-24 h-24 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center overflow-hidden">
@@ -178,12 +279,11 @@ const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* User Info */}
           <h3 className="text-center text-xl font-bold text-gray-800">
-              {userFirstName} {userLastName}
+            {userFirstName} {userLastName}
           </h3>
           <p className="text-center text-gray-500 text-sm mb-6">{userEmail}</p>
-          {/* Stats */}
+          
           <div className="flex justify-around">
             <div className="text-center">
               <p className="text-gray-500 text-xs mb-1">Exercises taken</p>
@@ -196,7 +296,6 @@ const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Recent Exercises*/}
         <div className="fixed top-[430px] right-8 w-80 z-40">
           <h3 className="text-2xl font-bold text-gray-800 mb-4">Recent exercises</h3>
           
@@ -214,7 +313,6 @@ const DashboardPage: React.FC = () => {
                     />
                   </div>
 
-                  {/* Info */}
                   <div className="flex-1">
                     <h4 className="font-bold text-gray-800 capitalize text-sm">{exercise.type}</h4>
                     <p className="text-xs text-gray-600">Date: {exercise.date}</p>
@@ -232,29 +330,71 @@ const DashboardPage: React.FC = () => {
 
         {/* Statistics Section */}
         <div className="mb-12 mr-96">
-          <div className="flex justify-between items-center mb-6">
+          <div className="mb-6">
             <h2 className="text-3xl font-bold text-gray-800">Statistics</h2>
-            <div className="flex items-center space-x-4">
-              <button className="text-gray-600 hover:text-gray-800">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-                </svg>
-              </button>
-              <span className="text-xl font-semibold text-gray-700">2025</span>
-              <button className="text-gray-600 hover:text-gray-800">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                </svg>
-              </button>
-            </div>
+            <p className="text-gray-600 mt-2">Score distribution for completed quizzes</p>
           </div>
 
-          {/* Placeholder for stats */}
-          <div className="bg-white rounded-3xl p-12 shadow-lg">
-            <div className="flex items-center justify-center h-64">
-              <p className="text-gray-400 text-2xl font-medium">Coming Soon...</p>
+          {statisticsData.hasData ? (
+            <div className="space-y-6">
+              {/* Addition Chart */}
+              {statisticsData.addition.some(count => count > 0) && (
+                <div className="bg-white rounded-3xl p-8 shadow-lg">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                    <img src={plusIcon} alt="addition" className="w-8 h-8 mr-3" />
+                    Addition Scores
+                  </h3>
+                  <div className="h-64">
+                    <Bar 
+                      data={createChartData(statisticsData.addition, 'rgba(34, 211, 238, 0.8)')} 
+                      options={chartOptions} 
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Multiplication Chart */}
+              {statisticsData.multiplication.some(count => count > 0) && (
+                <div className="bg-white rounded-3xl p-8 shadow-lg">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                    <img src={multiplyIcon} alt="multiplication" className="w-8 h-8 mr-3" />
+                    Multiplication Scores
+                  </h3>
+                  <div className="h-64">
+                    <Bar 
+                      data={createChartData(statisticsData.multiplication, 'rgba(168, 85, 247, 0.8)')} 
+                      options={chartOptions} 
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Derivative Chart */}
+              {statisticsData.derivative.some(count => count > 0) && (
+                <div className="bg-white rounded-3xl p-8 shadow-lg">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                    <img src={derivativeIcon} alt="derivative" className="w-8 h-8 mr-3" />
+                    Derivative Scores
+                  </h3>
+                  <div className="h-64">
+                    <Bar 
+                      data={createChartData(statisticsData.derivative, 'rgba(244, 114, 182, 0.8)')} 
+                      options={chartOptions} 
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
+          ) : (
+            <div className="bg-white rounded-3xl p-12 shadow-lg">
+              <div className="flex items-center justify-center h-64">
+                <div className="text-center">
+                  <p className="text-gray-400 text-2xl font-medium mb-2">No completed quizzes yet</p>
+                  <p className="text-gray-500">Complete some quizzes to see your statistics here!</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
       </div>

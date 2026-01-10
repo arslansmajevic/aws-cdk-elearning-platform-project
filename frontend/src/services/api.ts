@@ -1,4 +1,4 @@
-const API_BASE_URL = '/restapis/lskbspanqn/prod/_user_request_';;
+const API_BASE_URL = '/restapis/7vggah0jip/prod/_user_request_';;
 
 // ==================== TOKEN MANAGEMENT ====================
 const getIdToken = () => localStorage.getItem('idToken');
@@ -344,7 +344,7 @@ export const getQuizDisplayName = (type: string): string => {
   const names: Record<string, string> = {
     addition: 'Addition Quiz',
     multiplication: 'Multiplication Quiz',
-    derivative: 'Derivatives Quiz',
+    derivative: 'Derivative Quiz',
   };
   return names[type] || type;
 };
