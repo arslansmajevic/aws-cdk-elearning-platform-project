@@ -20,6 +20,15 @@ export class APIGatewayConstruct extends Construct {
         this.api = new RestApi(this, 'ElearningPlatformAPI', {
             restApiName: 'Elearning Platform Backend API',
             description: 'API for Elearning platform backend',
+            deployOptions: {
+                stageName: 'prod',
+            },
+            defaultCorsPreflightOptions: {
+                allowOrigins: ['*'],
+                allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+                allowHeaders: ['Content-Type', 'Authorization'],
+                allowCredentials: false,
+            },
         });
 
         //Give our gateway permissions to interact with SNS

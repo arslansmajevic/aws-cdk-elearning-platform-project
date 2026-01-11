@@ -8,13 +8,20 @@ dynamodb = boto3.resource("dynamodb")
 TABLE_NAME = os.environ["DYNAMO_TABLE_NAME"]
 table = dynamodb.Table(TABLE_NAME)
 
+CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'Content-Type': 'application/json'
+}
+
 def handler(event, context):
     try:
         body = json.loads(event.get("body", "{}")) if event.get("body") else {}
         user_id = body.get("userId") or (event.get("queryStringParameters") or {}).get("userId")
 
         if not user_id:
-            return {"statusCode": 400, "body": json.dumps({"error": "userId is required"})}
+            return {"statusCode": 400, "headers": CORS_HEADERS, "body": json.dumps({"error": "userId is required"})}
 
         response = table.query(KeyConditionExpression=Key("userId").eq(user_id))
         items = response.get("Items", [])
@@ -92,13 +99,10 @@ def handler(event, context):
 
         return {
             "statusCode": 200,
-            "headers": {
-                "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*"
-            },
+            "headers": CORS_HEADERS,
             "body": json.dumps(output)
         }
 
     except Exception as e:
         print(f"Error: {str(e)}")
-        return {"statusCode": 500, "body": json.dumps({"error": str(e)})}
+        return {"statusCode": 500, "headers": CORS_HEADERS, "body": json.dumps({"error": str(e)})}

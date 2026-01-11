@@ -10,7 +10,7 @@
     "test": "jest",
     "cdk": "cdklocal",
     "synth": "cdklocal synth",
-    "deploy": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy --all",
+    "deploy": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy --all --require-approval never --outputs-file cdk-outputs.json && node extract-api-url.js",
     "destroy": "cdklocal destroy ElearningPlatformBackendStack"
   },
   "devDependencies": {

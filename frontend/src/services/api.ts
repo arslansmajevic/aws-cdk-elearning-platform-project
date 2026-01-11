@@ -1,4 +1,4 @@
-const API_BASE_URL = '/restapis/7vggah0jip/prod/_user_request_';;
+const API_BASE_URL = process.env.REACT_APP_API_URL;
 
 // ==================== TOKEN MANAGEMENT ====================
 const getIdToken = () => localStorage.getItem('idToken');
@@ -12,14 +12,14 @@ const setTokens = (idToken: string, accessToken: string, refreshToken: string) =
 };
 
 const clearTokens = () => {
-    localStorage.removeItem('idToken');
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('userGivenName'); 
-    localStorage.removeItem('userFamilyName');
-  };
+  localStorage.removeItem('idToken');
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('userId');
+  localStorage.removeItem('userEmail');
+  localStorage.removeItem('userGivenName');
+  localStorage.removeItem('userFamilyName');
+};
 
 export const setUserId = (userId: string) => {
   localStorage.setItem('userId', userId);
@@ -36,71 +36,71 @@ export const getUserEmail = () => {
 // ==================== USER INFO MANAGEMENT ====================
 
 export const setUserInfo = (givenName: string, familyName: string, email: string) => {
-    localStorage.setItem('userGivenName', givenName);
-    localStorage.setItem('userFamilyName', familyName);
-    localStorage.setItem('userEmail', email);
-  };
-  
-  export const getUserGivenName = () => {
-    return localStorage.getItem('userGivenName') || '';
-  };
-  
-  export const getUserFamilyName = () => {
-    return localStorage.getItem('userFamilyName') || '';
-  };
-  
-  export const getUserFullName = () => {
-    const firstName = getUserGivenName();
-    const lastName = getUserFamilyName();
-    return `${firstName} ${lastName}`.trim();
-  };
-  
-  // Helper to decode JWT and extract user info
-  const decodeJWT = (token: string) => {
-    try {
-      const base64Url = token.split('.')[1];
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split('')
-          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
-      );
-      return JSON.parse(jsonPayload);
-    } catch (error) {
-      console.error('Error decoding JWT:', error);
-      return null;
-    }
-  };
+  localStorage.setItem('userGivenName', givenName);
+  localStorage.setItem('userFamilyName', familyName);
+  localStorage.setItem('userEmail', email);
+};
+
+export const getUserGivenName = () => {
+  return localStorage.getItem('userGivenName') || '';
+};
+
+export const getUserFamilyName = () => {
+  return localStorage.getItem('userFamilyName') || '';
+};
+
+export const getUserFullName = () => {
+  const firstName = getUserGivenName();
+  const lastName = getUserFamilyName();
+  return `${firstName} ${lastName}`.trim();
+};
+
+// Helper to decode JWT and extract user info
+const decodeJWT = (token: string) => {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch (error) {
+    console.error('Error decoding JWT:', error);
+    return null;
+  }
+};
 
 export interface SolutionAttempt {
-    userAnswer: string;
-    exerciseId: string;
-    correct: boolean;
-    entityType: string;
-    type: string;
-    userId: string;
-    exerciseRef: string;
-    timestamp: string;
+  userAnswer: string;
+  exerciseId: string;
+  correct: boolean;
+  entityType: string;
+  type: string;
+  userId: string;
+  exerciseRef: string;
+  timestamp: string;
+}
+
+export interface ExerciseDetails extends Exercise {
+  solutionAttempts?: SolutionAttempt[];
+}
+
+export const fetchExerciseDetails = async (userId: string, exerciseId: string): Promise<ExerciseDetails> => {
+  const cleanExerciseId = exerciseId.replace('EXERCISE#', '');
+
+  const response = await makeAuthenticatedRequest(
+    `${API_BASE_URL}/exercise?userId=${encodeURIComponent(userId)}&exerciseId=${encodeURIComponent(cleanExerciseId)}`
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch exercise details');
   }
-  
-  export interface ExerciseDetails extends Exercise {
-    solutionAttempts?: SolutionAttempt[];
-  }
-  
-  export const fetchExerciseDetails = async (userId: string, exerciseId: string): Promise<ExerciseDetails> => {
-    const cleanExerciseId = exerciseId.replace('EXERCISE#', '');
-    
-    const response = await makeAuthenticatedRequest(
-      `${API_BASE_URL}/exercise?userId=${encodeURIComponent(userId)}&exerciseId=${encodeURIComponent(cleanExerciseId)}`
-    );
-    
-    if (!response.ok) {
-      throw new Error('Failed to fetch exercise details');
-    }
-    
-    return response.json();
-  };
+
+  return response.json();
+};
 
 // ==================== AUTH ENDPOINTS ====================
 
@@ -120,73 +120,73 @@ export interface LoginResponse {
 }
 
 export const register = async (data: RegisterData) => {
-    const response = await fetch(`${API_BASE_URL}/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    
-    const result = await response.json();
-    
-    if (!response.ok) {
-      const errorMessage = result.error || result.message || 'Registration failed';
-      throw new Error(errorMessage);
+  const response = await fetch(`${API_BASE_URL}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    const errorMessage = result.error || result.message || 'Registration failed';
+    throw new Error(errorMessage);
+  }
+
+  return result;
+};
+export const login = async (email: string, password: string): Promise<LoginResponse> => {
+  const response = await fetch(`${API_BASE_URL}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || error.error || 'Login failed');
+  }
+
+  const data: LoginResponse = await response.json();
+
+  if (data.IdToken) {
+    setTokens(data.IdToken, data.AccessToken, data.RefreshToken);
+
+    // Decode JWT to get user info
+    const decoded = decodeJWT(data.IdToken);
+    if (decoded) {
+      const givenName = decoded.given_name || '';
+      const familyName = decoded.family_name || '';
+      setUserInfo(givenName, familyName, email);
     }
-    
-    return result;
-  };
-  export const login = async (email: string, password: string): Promise<LoginResponse> => {
-    const response = await fetch(`${API_BASE_URL}/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || error.error || 'Login failed');
-    }
-    
-    const data: LoginResponse = await response.json();
-    
-    if (data.IdToken) {
-      setTokens(data.IdToken, data.AccessToken, data.RefreshToken);
-      
-      // Decode JWT to get user info
-      const decoded = decodeJWT(data.IdToken);
-      if (decoded) {
-        const givenName = decoded.given_name || '';
-        const familyName = decoded.family_name || '';
-        setUserInfo(givenName, familyName, email);
-      }
-    }
-    
-    return data;
-  };
+  }
+
+  return data;
+};
 
 export const refreshToken = async () => {
   const refresh = getRefreshToken();
-  
+
   if (!refresh) {
     throw new Error('No refresh token available');
   }
-  
+
   const response = await fetch(`${API_BASE_URL}/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken: refresh })
   });
-  
+
   if (!response.ok) {
     throw new Error('Token refresh failed');
   }
-  
+
   const data: LoginResponse = await response.json();
-  
+
   if (data.IdToken) {
     setTokens(data.IdToken, data.AccessToken, refresh);
   }
-  
+
   return data;
 };
 
@@ -198,11 +198,11 @@ export const logout = () => {
 
 const makeAuthenticatedRequest = async (url: string, options: RequestInit = {}) => {
   const idToken = getIdToken();
-  
+
   if (!idToken) {
     throw new Error('No authentication token available');
   }
-  
+
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -210,13 +210,13 @@ const makeAuthenticatedRequest = async (url: string, options: RequestInit = {}) 
       'Authorization': idToken,
     },
   });
-  
+
   // If 401, try to refresh token once
   if (response.status === 401) {
     try {
       await refreshToken();
       const newIdToken = getIdToken();
-      
+
       // Retry with new token
       const retryResponse = await fetch(url, {
         ...options,
@@ -225,7 +225,7 @@ const makeAuthenticatedRequest = async (url: string, options: RequestInit = {}) 
           'Authorization': newIdToken!,
         },
       });
-      
+
       return retryResponse;
     } catch (error) {
       // Refresh failed, logout user
@@ -234,7 +234,7 @@ const makeAuthenticatedRequest = async (url: string, options: RequestInit = {}) 
       throw new Error('Session expired, please login again');
     }
   }
-  
+
   return response;
 };
 
@@ -261,11 +261,11 @@ export const fetchExercises = async (userId: string): Promise<ExercisesResponse>
   const response = await makeAuthenticatedRequest(
     `${API_BASE_URL}/exercise?userId=${encodeURIComponent(userId)}`
   );
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch exercises');
   }
-  
+
   return response.json();
 };
 
@@ -277,7 +277,7 @@ export const submitSolution = async (
 ) => {
   // Remove "EXERCISE#" prefix from exerciseId
   const cleanExerciseId = exerciseId.replace('EXERCISE#', '');
-  
+
   const response = await makeAuthenticatedRequest(
     `${API_BASE_URL}/solution?exerciseId=${encodeURIComponent(cleanExerciseId)}`,
     {
@@ -290,12 +290,12 @@ export const submitSolution = async (
       }),
     }
   );
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.message || 'Failed to submit solution');
   }
-  
+
   return response.json();
 };
 
@@ -314,11 +314,11 @@ export const fetchProfile = async (userId: string): Promise<Quiz[]> => {
   const response = await makeAuthenticatedRequest(
     `${API_BASE_URL}/profile?userId=${encodeURIComponent(userId)}`
   );
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch profile');
   }
-  
+
   return response.json();
 };
 
@@ -326,11 +326,11 @@ export const fetchProfile = async (userId: string): Promise<Quiz[]> => {
 
 export const fetchUsers = async () => {
   const response = await makeAuthenticatedRequest(`${API_BASE_URL}/users`);
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch users');
   }
-  
+
   return response.json();
 };
 

@@ -4,6 +4,12 @@ import os
 
 client = boto3.client('cognito-idp')
 
+CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
+}
+
 def handler(event, context):
     try:
         # 1. Parse the body to get the refresh token
@@ -13,6 +19,7 @@ def handler(event, context):
         if not refresh_token:
             return {
                 "statusCode": 400,
+                "headers": CORS_HEADERS,
                 "body": json.dumps({"message": "Missing refreshToken in request body"})
             }
 
@@ -30,10 +37,7 @@ def handler(event, context):
 
         return {
             "statusCode": 200,
-            "headers": {
-                "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*" # Adjust for your CORS needs
-            },
+            "headers": {**CORS_HEADERS, "Content-Type": "application/json"},
             "body": json.dumps({
                 "IdToken": auth_result.get('IdToken'),
                 "AccessToken": auth_result.get('AccessToken'),
@@ -44,11 +48,13 @@ def handler(event, context):
     except client.exceptions.NotAuthorizedException:
         return {
             "statusCode": 401,
+            "headers": CORS_HEADERS,
             "body": json.dumps({"message": "Invalid or expired refresh token. Please log in again."})
         }
     except Exception as e:
         print(f"Error: {str(e)}")
         return {
             "statusCode": 500,
+            "headers": CORS_HEADERS,
             "body": json.dumps({"message": "Could not refresh token"})
         }

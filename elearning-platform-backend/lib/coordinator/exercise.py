@@ -7,6 +7,13 @@ dynamodb = boto3.resource("dynamodb")
 TABLE_NAME = os.environ["EXERCISES_TABLE_NAME"]
 table = dynamodb.Table(TABLE_NAME)
 
+CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'Content-Type': 'application/json'
+}
+
 def handler(event, context):
     try:
         query_params = event.get("queryStringParameters") or {}
@@ -16,7 +23,8 @@ def handler(event, context):
 
         if not user_id:
             return {
-                "statusCode": 400, 
+                "statusCode": 400,
+                "headers": CORS_HEADERS,
                 "body": json.dumps({"error": "userId is required"})
             }
 
@@ -34,6 +42,7 @@ def handler(event, context):
             if not exercise:
                 return {
                     "statusCode": 404,
+                    "headers": CORS_HEADERS,
                     "body": json.dumps({"error": "Exercise not found"})
                 }
 
@@ -50,7 +59,7 @@ def handler(event, context):
 
             return {
                 "statusCode": 200,
-                "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
+                "headers": CORS_HEADERS,
                 "body": json.dumps(exercise)
             }
 
@@ -68,6 +77,7 @@ def handler(event, context):
         response = table.query(**query_kwargs)
         return {
             "statusCode": 200,
+            "headers": CORS_HEADERS,
             "body": json.dumps({
                 "count": len(response.get("Items", [])),
                 "exercises": response.get("Items", [])
@@ -78,5 +88,6 @@ def handler(event, context):
         print(f"Error: {str(e)}")
         return {
             "statusCode": 500,
+            "headers": CORS_HEADERS,
             "body": json.dumps({"message": "Internal Server Error", "details": str(e)})
         }

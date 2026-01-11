@@ -15,6 +15,13 @@ TOPIC_MAP = {
     "derivative": os.environ.get('DERIVATIVES_TOPIC_ARN')
 }
 
+CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'Content-Type': 'application/json'
+}
+
 def handler(event, context):
     logger.info(f"Received event: {json.dumps(event)}")
 
@@ -34,6 +41,7 @@ def handler(event, context):
         if not all([user_id, user_answer, exercise_type, exercise_id]):
             return {
                 "statusCode": 400,
+                "headers": CORS_HEADERS,
                 "body": json.dumps({"error": "Missing required fields in body or query parameters"})
             }
 
@@ -42,6 +50,7 @@ def handler(event, context):
         if not topic_arn:
             return {
                 "statusCode": 400,
+                "headers": CORS_HEADERS,
                 "body": json.dumps({"error": f"Unsupported exercise type: {exercise_type}"})
             }
 
@@ -63,7 +72,7 @@ def handler(event, context):
 
         return {
             "statusCode": 202, # 202 Accepted is standard for async processing
-            "headers": {"Content-Type": "application/json"},
+            "headers": CORS_HEADERS,
             "body": json.dumps({
                 "message": "Solution received and queued for evaluation",
                 "messageId": response["MessageId"]
@@ -74,5 +83,6 @@ def handler(event, context):
         logger.error(f"Error processing request: {str(e)}")
         return {
             "statusCode": 500,
+            "headers": CORS_HEADERS,
             "body": json.dumps({"error": "Internal Server Error"})
         }

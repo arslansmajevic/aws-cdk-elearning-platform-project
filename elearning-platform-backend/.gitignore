@@ -1,5 +1,6 @@
 *.js
 !jest.config.js
+!extract-api-url.js
 *.d.ts
 node_modules
 
@@ -8,3 +9,5 @@ node_modules
 cdk.out
 
 cdk.context.json
+
+cdk-outputs.json

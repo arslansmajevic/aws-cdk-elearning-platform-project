@@ -4,6 +4,12 @@ import json
 
 client = boto3.client('cognito-idp')
 
+CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
+}
+
 def handler(event, context):
     body = json.loads(event.get('body', '{}'))
     email = body.get('email')
@@ -29,10 +35,12 @@ def handler(event, context):
         )
         return {
             'statusCode': 200,
+            'headers': {**CORS_HEADERS, 'Content-Type': 'application/json'},
             'body': json.dumps({'message': 'User registered successfully', 'user_sub': response['UserSub']})
         }
     except Exception as e:
         return {
             'statusCode': 400,
+            'headers': CORS_HEADERS,
             'body': json.dumps({'error': str(e)})
         }
