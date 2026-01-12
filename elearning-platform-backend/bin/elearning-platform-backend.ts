@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib/core';
 import { ElearningPlatformBackendStack } from '../lib/elearning-platform-backend-stack';
+import { ElearningPlatformFrontendStack } from '../lib/elearning-platform-frontend-stack';
 
 const app = new cdk.App();
 new ElearningPlatformBackendStack(app, 'ElearningPlatformBackendStack', {
@@ -23,3 +24,9 @@ new ElearningPlatformBackendStack(app, 'ElearningPlatformBackendStack', {
   }
 });
 
+new ElearningPlatformFrontendStack(app, 'ElearningPlatformFrontendStack', {
+  env: { 
+    account: '000000000000', 
+    region: 'us-east-1'
+  }
+});
