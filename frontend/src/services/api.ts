@@ -75,6 +75,7 @@ const decodeJWT = (token: string) => {
 
 export interface SolutionAttempt {
   userAnswer: string;
+  correctAnswer?: string;
   exerciseId: string;
   correct: boolean;
   entityType: string;

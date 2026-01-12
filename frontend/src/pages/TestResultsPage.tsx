@@ -196,6 +196,7 @@ const TestResultsPage: React.FC = () => {
                   : null;
                 const isCorrect = attempt?.correct || false;
                 const userAnswer = attempt?.userAnswer || 'No answer';
+                const correctAnswer = attempt?.correctAnswer;
                 
                 return (
                   <div
@@ -228,6 +229,14 @@ const TestResultsPage: React.FC = () => {
                           {userAnswer}
                         </p>
                       </div>
+                      {!isCorrect && correctAnswer && (
+                        <div>
+                          <p className="text-sm text-gray-500">Correct Answer:</p>
+                          <p className="font-mono font-bold text-lg text-green-600">
+                            {correctAnswer}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
