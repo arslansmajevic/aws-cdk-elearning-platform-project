@@ -2,7 +2,7 @@ import { RemovalPolicy } from "aws-cdk-lib";
 import { CognitoUserPoolsAuthorizer } from "aws-cdk-lib/aws-apigateway";
 import { UserPool, UserPoolClient } from "aws-cdk-lib/aws-cognito";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
-import { Bucket } from "aws-cdk-lib/aws-s3";
+import { Bucket, HttpMethods } from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 
 export class AuthenticationConstruct extends Construct {
@@ -21,17 +21,9 @@ export class AuthenticationConstruct extends Construct {
     constructor(scope: Construct, id: string, postConformationLambda: Function) {
         super(scope, id);
         
-        this.uploadImageLambda = new Function(this, 'UploadImageLambda', {
-            runtime: Runtime.PYTHON_3_12,
-            handler: 'uploadImage.handler',
-            code: Code.fromAsset('lib/authentication')
-        });
 
-        this.getImageLambda = new Function(this, 'GetImageLambda', {
-            runtime: Runtime.PYTHON_3_12,
-            handler: 'getImage.handler',
-            code: Code.fromAsset('lib/authentication')
-        });
+
+
 
         this.userPool = new UserPool(this, 'UserPool', {
             selfSignUpEnabled: true,
@@ -62,7 +54,30 @@ export class AuthenticationConstruct extends Construct {
 
         this.userS3Bucket = new Bucket(this, 'UserImagesBucket', {
             removalPolicy: RemovalPolicy.DESTROY, 
-            publicReadAccess: false
+            publicReadAccess: false,
+            cors: [{
+                allowedMethods: [HttpMethods.GET, HttpMethods.PUT, HttpMethods.HEAD],
+                allowedOrigins: ['*'],
+                allowedHeaders: ['*'],
+            }]
+        });
+
+        this.uploadImageLambda = new Function(this, 'UploadImageLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'uploadImage.handler',
+            code: Code.fromAsset('lib/authentication'), 
+            environment: {
+                BUCKET_NAME: this.userS3Bucket.bucketName
+            }
+        });
+
+        this.getImageLambda = new Function(this, 'GetImageLambda', {
+            runtime: Runtime.PYTHON_3_12,
+            handler: 'getImage.handler',
+            code: Code.fromAsset('lib/authentication'),
+            environment: {
+                BUCKET_NAME: this.userS3Bucket.bucketName
+            }
         });
 
         // 1. Define the Register Lambda
@@ -126,5 +141,7 @@ export class AuthenticationConstruct extends Construct {
         });
 
         this.userPool.grant(this.listUsersLambda, 'cognito-idp:ListUsers');
+        this.userS3Bucket.grantPut(this.uploadImageLambda);
+        this.userS3Bucket.grantRead(this.getImageLambda);
     }
 }
