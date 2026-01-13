@@ -36,6 +36,11 @@ const StatisticsPage: React.FC = () => {
   const [timePeriod, setTimePeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
 
   useEffect(() => {
+    const email = getUserEmail();
+    if (!email) {
+      navigate('/login');
+      return;
+    }
     loadStatistics();
   }, []);
 
