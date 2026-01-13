@@ -309,6 +309,7 @@ export interface Quiz {
   score: number;
   finished: boolean;
   lastAnsweredQuestion: number;
+  lastAnsweredAt?: string;
 }
 
 export const fetchProfile = async (userId: string): Promise<Quiz[]> => {

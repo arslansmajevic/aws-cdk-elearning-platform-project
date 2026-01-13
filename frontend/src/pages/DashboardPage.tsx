@@ -81,16 +81,23 @@ const DashboardPage: React.FC = () => {
   const stats = calculateStats();
 
   const getRecentExercises = () => {
-    return quizzes
-      .filter(quiz => quiz.lastAnsweredQuestion > 0)
-      .sort((a, b) => b.lastAnsweredQuestion - a.lastAnsweredQuestion)
-      .slice(0, 2)
-      .map((quiz, index) => ({
-        id: quiz.quizId,
-        type: quiz.exerciseType,
-        date: new Date().toLocaleDateString('en-GB'),
-        points: `${quiz.score * 10}/100`, 
-      }));
+    const quizzesWithAnswers = quizzes.filter(quiz => quiz.lastAnsweredQuestion > 0);
+    
+    // Sort by lastAnsweredAt timestamp (most recent first)
+    const sorted = [...quizzesWithAnswers].sort((a, b) => {
+      const dateA = a.lastAnsweredAt || '';
+      const dateB = b.lastAnsweredAt || '';
+      return dateB.localeCompare(dateA);
+    });
+    
+    const recent = sorted.slice(0, 2);
+    
+    return recent.map((quiz, index) => ({
+      id: quiz.quizId,
+      type: quiz.exerciseType,
+      date: new Date().toLocaleDateString('en-GB'),
+      points: `${quiz.score * 10}/100`, 
+    }));
   };
 
   const recentExercises = getRecentExercises();
