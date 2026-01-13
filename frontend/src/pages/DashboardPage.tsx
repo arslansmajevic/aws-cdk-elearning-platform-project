@@ -8,7 +8,26 @@ import { faGraduationCap, faCamera, faCalculator } from '@fortawesome/free-solid
 import plusIcon from '../assets/icons/plus.svg';
 import multiplyIcon from '../assets/icons/multiplication.svg';
 import derivativeIcon from '../assets/icons/derivative.svg';
-import { fetchProfile, getUserEmail, getUserGivenName, getUserFamilyName, Quiz } from '../services/api';
+import { fetchProfile, getUserEmail, getUserGivenName, getUserFamilyName, Quiz, uploadProfileImage, getProfileImage } from '../services/api';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+import { Bar } from 'react-chartjs-2';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -35,8 +54,16 @@ const DashboardPage: React.FC = () => {
       setUserFirstName(firstName);
       setUserLastName(lastName);
       
-      const profileData = await fetchProfile(email);
+      const [profileData, imageUrl] = await Promise.all([
+        fetchProfile(email),
+        getProfileImage(email)
+      ]);
+
       setQuizzes(profileData);
+
+      if (imageUrl) {
+        setProfilePreview(imageUrl);
+      }
       
     } catch (error) {
       console.error('Error loading dashboard data:', error);
@@ -106,13 +133,25 @@ const DashboardPage: React.FC = () => {
     navigate(`/test-info/${type}`);
   };
 
-  const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+const handleProfilePictureChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (file && userEmail) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfilePreview(reader.result as string);
+      
+      reader.onloadend = async () => {
+        const base64String = reader.result as string;
+        
+        setProfilePreview(base64String); 
+
+        try {
+          await uploadProfileImage(userEmail, base64String);
+          console.log("Image uploaded successfully!");
+        } catch (error) {
+          console.error("Failed to save image", error);
+          alert("Failed to save profile picture.");
+        }
       };
+      
       reader.readAsDataURL(file);
     }
   };
