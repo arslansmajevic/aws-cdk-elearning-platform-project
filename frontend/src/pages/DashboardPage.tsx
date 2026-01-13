@@ -40,6 +40,12 @@ const DashboardPage: React.FC = () => {
   const [userLastName, setUserLastName] = useState('');
 
   useEffect(() => {
+    // Check if user is authenticated
+    const email = getUserEmail();
+    if (!email) {
+      navigate('/login');
+      return;
+    }
     loadDashboardData();
   }, []);
 
@@ -309,7 +315,7 @@ const handleProfilePictureChange = async (e: React.ChangeEvent<HTMLInputElement>
                   <div
                     key={quiz.id}
                     className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
-                    onClick={() => navigate(`/test/${quiz.type}`, { state: { quizId: quiz.id } })}
+                    onClick={() => navigate(`/test/${quiz.type}?quizId=${quiz.id}`)}
                   >
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center space-x-4">

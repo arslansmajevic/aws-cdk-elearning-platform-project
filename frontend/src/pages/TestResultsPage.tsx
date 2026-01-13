@@ -17,7 +17,63 @@ const TestResultsPage: React.FC = () => {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [exerciseDetails, setExerciseDetails] = useState<ExerciseDetails[]>([]);
 
+  // Format derivative answer from JSON to LaTeX-like format
+  const formatDerivativeAnswer = (answer: string): string => {
+    try {
+      const coefficients = JSON.parse(answer);
+      
+      const terms = Object.entries(coefficients)
+        .map(([power, coeff]) => ({ power: parseInt(power), coeff: parseFloat(coeff as string) }))
+        .filter(term => term.coeff !== 0)
+        .sort((a, b) => b.power - a.power);
+      
+      if (terms.length === 0) return '0';
+      
+      return terms.map((term, index) => {
+        const { power, coeff } = term;
+        let termStr = '';
+        
+        if (index === 0) {
+          if (coeff < 0) termStr += '-';
+        } else {
+          termStr += coeff > 0 ? ' + ' : ' - ';
+        }
+        
+        const absCoeff = Math.abs(coeff);
+        
+        if (power === 0) {
+          termStr += absCoeff;
+        } else if (absCoeff === 1) {
+          termStr += '';
+        } else {
+          termStr += absCoeff;
+        }
+        
+        if (power === 1) {
+          termStr += 'x';
+        } else if (power > 1) {
+          termStr += `x^${power}`;
+        }
+        
+        return termStr;
+      }).join('');
+      
+    } catch (e) {
+      return answer
+        .replace(/\\cdot/g, '')
+        .replace(/\\/g, '')
+        .replace(/\s+/g, '')
+        .replace(/\{/g, '')
+        .replace(/\}/g, '');
+    }
+  };
+
   useEffect(() => {
+    const email = getUserEmail();
+    if (!email) {
+      navigate('/login');
+      return;
+    }
     loadResults();
   }, [quizId]);
 
@@ -198,6 +254,10 @@ const TestResultsPage: React.FC = () => {
                 const userAnswer = attempt?.userAnswer || 'No answer';
                 const correctAnswer = attempt?.correctAnswer;
                 
+                const displayCorrectAnswer = quiz.exerciseType === 'derivative' && correctAnswer
+                  ? formatDerivativeAnswer(correctAnswer)
+                  : correctAnswer;
+                
                 return (
                   <div
                     key={exercise.exerciseId}
@@ -229,11 +289,11 @@ const TestResultsPage: React.FC = () => {
                           {userAnswer}
                         </p>
                       </div>
-                      {!isCorrect && correctAnswer && (
+                      {!isCorrect && displayCorrectAnswer && (
                         <div>
                           <p className="text-sm text-gray-500">Correct Answer:</p>
                           <p className="font-mono font-bold text-lg text-green-600">
-                            {correctAnswer}
+                            {displayCorrectAnswer}
                           </p>
                         </div>
                       )}

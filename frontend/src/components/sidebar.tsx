@@ -12,6 +12,7 @@ import {
   faChevronDown,
   faChevronUp,
 } from "@fortawesome/free-solid-svg-icons";
+import { logout } from "../services/api";
 
 const Sidebar: React.FC = () => {
   const location = useLocation();
@@ -148,7 +149,10 @@ const Sidebar: React.FC = () => {
 
         {/* Log Out Button */}
         <button
-          onClick={() => navigate("/login")}
+          onClick={() => {
+            logout();
+            navigate("/login");
+          }}
           className="flex items-center gap-3 px-6 py-3 w-full text-white/70 hover:bg-white/10 rounded-full transition-all mb-6"
         >
           <FontAwesomeIcon icon={faRightFromBracket} className="w-5 h-5" />

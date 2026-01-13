@@ -17,6 +17,11 @@ const TestInfoPage: React.FC = () => {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
 
   useEffect(() => {
+    const email = getUserEmail();
+    if (!email) {
+      navigate('/login');
+      return;
+    }
     loadQuizHistory();
   }, [type]);
 
@@ -89,7 +94,27 @@ const TestInfoPage: React.FC = () => {
 
   const testInfo = getTestInfo();
 
+  const hasInProgressQuiz = () => {
+    return quizzes.some(quiz => !quiz.finished && quiz.lastAnsweredQuestion > 0);
+  };
+
+  const getInProgressQuiz = () => {
+    return quizzes.find(quiz => !quiz.finished && quiz.lastAnsweredQuestion > 0);
+  };
+
   const handleStartNewTest = () => {
+    if (hasInProgressQuiz()) {
+      const inProgressQuiz = getInProgressQuiz();
+      if (inProgressQuiz) {
+        const confirmStart = window.confirm(
+          'You have an unfinished quiz for this exercise type. Please complete or abandon it before starting a new one. Would you like to continue your existing quiz?'
+        );
+        if (confirmStart) {
+          handleContinueQuiz(inProgressQuiz.quizId);
+        }
+      }
+      return;
+    }
     navigate(`/test/${type}`);
   };
 
@@ -151,11 +176,24 @@ const TestInfoPage: React.FC = () => {
 
             <button
               onClick={handleStartNewTest}
-              className="w-full bg-white text-gray-800 font-bold py-5 rounded-xl hover:bg-white/90 transition-all shadow-lg text-2xl flex items-center justify-center space-x-3"
+              disabled={hasInProgressQuiz()}
+              className={`w-full font-bold py-5 rounded-xl transition-all shadow-lg text-2xl flex items-center justify-center space-x-3 ${
+                hasInProgressQuiz()
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-white text-gray-800 hover:bg-white/90'
+              }`}
             >
               <FontAwesomeIcon icon={faPlay} />
-              <span>Start New Test</span>
+              <span>{hasInProgressQuiz() ? 'Quiz In Progress' : 'Start New Test'}</span>
             </button>
+
+            {hasInProgressQuiz() && (
+              <div className="mt-4 bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center">
+                <p className="text-white/90 text-sm">
+                  You have an unfinished quiz. Please complete it first or view it in the history below.
+                </p>
+              </div>
+            )}
 
           </div>
 

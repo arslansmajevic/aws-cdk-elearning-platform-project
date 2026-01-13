@@ -22,6 +22,11 @@ const TestPage: React.FC = () => {
   const [totalQuestions, setTotalQuestions] = useState(10);
 
   useEffect(() => {
+    const email = getUserEmail();
+    if (!email) {
+      navigate('/login');
+      return;
+    }
     loadExercises();
   }, [type]);
 
