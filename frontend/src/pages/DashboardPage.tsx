@@ -9,25 +9,6 @@ import plusIcon from '../assets/icons/plus.svg';
 import multiplyIcon from '../assets/icons/multiplication.svg';
 import derivativeIcon from '../assets/icons/derivative.svg';
 import { fetchProfile, getUserEmail, getUserGivenName, getUserFamilyName, Quiz } from '../services/api';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from 'chart.js';
-import { Bar } from 'react-chartjs-2';
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-);
 
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -102,93 +83,24 @@ const DashboardPage: React.FC = () => {
 
   const recentExercises = getRecentExercises();
 
-  const getStatisticsData = () => {
-    const finishedQuizzes = quizzes.filter(q => q.finished);
-    
-    console.log('=== STATISTICS DEBUG ===');
-    console.log('Finished Quizzes:', finishedQuizzes);
-    
-    const additionScores = finishedQuizzes
-      .filter(q => q.exerciseType === 'addition')
-      .map(q => q.score);
-    const multiplicationScores = finishedQuizzes
-      .filter(q => q.exerciseType === 'multiplication')
-      .map(q => q.score); 
-    
-    const derivativeScores = finishedQuizzes
-      .filter(q => q.exerciseType === 'derivative')
-      .map(q => q.score);
-    
-    console.log('Addition Scores:', additionScores);
-    console.log('Multiplication Scores:', multiplicationScores);
-    console.log('Derivative Scores:', derivativeScores);
-    
-    const countScores = (scores: number[]) => {
-      const counts = Array(11).fill(0);
-      scores.forEach(score => {
-        if (score >= 0 && score <= 10) {
-          counts[score]++;
-        }
-      });
-      return counts;
-    };
-    
-    return {
-      addition: countScores(additionScores),
-      multiplication: countScores(multiplicationScores),
-      derivative: countScores(derivativeScores),
-      hasData: finishedQuizzes.length > 0,
-    };
-  };
-    
-  const statisticsData = getStatisticsData();
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false,
-      },
-      tooltip: {
-        callbacks: {
-          label: function(context: any) {
-            return `${context.parsed.y} quiz${context.parsed.y !== 1 ? 'zes' : ''}`;
-          }
-        }
-      }
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        ticks: {
-          stepSize: 1,
-        },
-        title: {
-          display: true,
-          text: 'Number of Quizzes',
-        }
-      },
-      x: {
-        title: {
-          display: true,
-          text: 'Score',
-        }
-      }
-    },
+  const getInProgressQuizzes = () => {
+    return quizzes
+      .filter(quiz => !quiz.finished && quiz.lastAnsweredQuestion > 0 && quiz.exerciseIds && quiz.exerciseIds.length > 0)
+      .sort((a, b) => {
+        const dateA = a.lastAnsweredAt || '';
+        const dateB = b.lastAnsweredAt || '';
+        return dateB.localeCompare(dateA);
+      })
+      .map(quiz => ({
+        id: quiz.quizId,
+        type: quiz.exerciseType,
+        progress: quiz.lastAnsweredQuestion,
+        total: quiz.exerciseIds.length,
+        percentage: Math.round((quiz.lastAnsweredQuestion / quiz.exerciseIds.length) * 100),
+      }));
   };
 
-  const createChartData = (data: number[], color: string) => ({
-    labels: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-    datasets: [
-      {
-        data: data,
-        backgroundColor: color,
-        borderRadius: 8,
-        barThickness: 30,
-      },
-    ],
-  });
+  const inProgressQuizzes = getInProgressQuizzes();
 
   const handleExerciseClick = (type: ExerciseType) => {
     navigate(`/test-info/${type}`);
@@ -331,69 +243,69 @@ const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Statistics Section */}
+        {/* In Progress Quizzes Section */}
         <div className="mb-12 mr-96">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold text-gray-800">Statistics</h2>
-            <p className="text-gray-600 mt-2">Score distribution for completed quizzes</p>
+            <h2 className="text-3xl font-bold text-gray-800">Continue Where You Left Off</h2>
+            <p className="text-gray-600 mt-2">Resume your in-progress quizzes</p>
           </div>
 
-          {statisticsData.hasData ? (
-            <div className="space-y-6">
-              {/* Addition Chart */}
-              {statisticsData.addition.some(count => count > 0) && (
-                <div className="bg-white rounded-3xl p-8 shadow-lg">
-                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
-                    <img src={plusIcon} alt="addition" className="w-8 h-8 mr-3" />
-                    Addition Scores
-                  </h3>
-                  <div className="h-64">
-                    <Bar 
-                      data={createChartData(statisticsData.addition, 'rgba(34, 211, 238, 0.8)')} 
-                      options={chartOptions} 
-                    />
-                  </div>
-                </div>
-              )}
+          {inProgressQuizzes.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4">
+              {inProgressQuizzes.map((quiz) => {
+                const getGradient = () => {
+                  switch (quiz.type) {
+                    case ExerciseType.ADDITION:
+                      return 'from-cyan-400 via-blue-400 to-purple-500';
+                    case ExerciseType.MULTIPLICATION:
+                      return 'from-purple-400 via-pink-400 to-blue-500';
+                    case ExerciseType.DERIVATIVE:
+                      return 'from-pink-400 via-red-400 to-orange-400';
+                    default:
+                      return 'from-gray-400 to-gray-600';
+                  }
+                };
 
-              {/* Multiplication Chart */}
-              {statisticsData.multiplication.some(count => count > 0) && (
-                <div className="bg-white rounded-3xl p-8 shadow-lg">
-                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
-                    <img src={multiplyIcon} alt="multiplication" className="w-8 h-8 mr-3" />
-                    Multiplication Scores
-                  </h3>
-                  <div className="h-64">
-                    <Bar 
-                      data={createChartData(statisticsData.multiplication, 'rgba(168, 85, 247, 0.8)')} 
-                      options={chartOptions} 
-                    />
+                return (
+                  <div
+                    key={quiz.id}
+                    className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
+                    onClick={() => navigate(`/test/${quiz.type}`, { state: { quizId: quiz.id } })}
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center space-x-4">
+                        <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${getGradient()} flex items-center justify-center`}>
+                          <FontAwesomeIcon icon={faGraduationCap} className="text-white text-2xl" />
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold text-gray-800 capitalize">{quiz.type}</h3>
+                          <p className="text-gray-600 text-sm">
+                            {quiz.progress} of {quiz.total} questions answered
+                          </p>
+                        </div>
+                      </div>
+                      <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-3 rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all shadow-md">
+                        Continue
+                      </button>
+                    </div>
+                    
+                    <div className="w-full bg-gray-200 rounded-full h-3">
+                      <div
+                        className={`h-3 rounded-full bg-gradient-to-r ${getGradient()} transition-all duration-500`}
+                        style={{ width: `${quiz.percentage}%` }}
+                      ></div>
+                    </div>
+                    <p className="text-right text-sm text-gray-500 mt-2">{quiz.percentage}% complete</p>
                   </div>
-                </div>
-              )}
-
-              {/* Derivative Chart */}
-              {statisticsData.derivative.some(count => count > 0) && (
-                <div className="bg-white rounded-3xl p-8 shadow-lg">
-                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
-                    <img src={derivativeIcon} alt="derivative" className="w-8 h-8 mr-3" />
-                    Derivative Scores
-                  </h3>
-                  <div className="h-64">
-                    <Bar 
-                      data={createChartData(statisticsData.derivative, 'rgba(244, 114, 182, 0.8)')} 
-                      options={chartOptions} 
-                    />
-                  </div>
-                </div>
-              )}
+                );
+              })}
             </div>
           ) : (
             <div className="bg-white rounded-3xl p-12 shadow-lg">
-              <div className="flex items-center justify-center h-64">
+              <div className="flex items-center justify-center h-40">
                 <div className="text-center">
-                  <p className="text-gray-400 text-2xl font-medium mb-2">No completed quizzes yet</p>
-                  <p className="text-gray-500">Complete some quizzes to see your statistics here!</p>
+                  <p className="text-gray-400 text-xl font-medium mb-2">There are currently no quizzes in progress</p>
+                  <p className="text-gray-500">Start a new quiz to see it here!</p>
                 </div>
               </div>
             </div>

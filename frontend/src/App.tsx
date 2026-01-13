@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage';
 import TestPage from './pages/TestPage';
 import TestInfoPage from './pages/TestInfoPage';
 import TestResultsPage from './pages/TestResultsPage';
+import StatisticsPage from './pages/StatisticsPage';
 
 function App() {
   return (
@@ -18,7 +19,8 @@ function App() {
         <Route path="/test-info/:type" element={<TestInfoPage />} />
         <Route path="/test/:type" element={<TestPage />} />
         <Route path="/results/:quizId" element={<TestResultsPage />} />
-        </Routes>
+        <Route path="/statistics" element={<StatisticsPage />} />
+      </Routes>
     </Router>
   );
 }
