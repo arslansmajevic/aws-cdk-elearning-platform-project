@@ -322,6 +322,7 @@ export const fetchProfile = async (userId: string): Promise<Quiz[]> => {
   return response.json();
 };
 
+
 // ==================== USER MANAGEMENT ====================
 
 export const fetchUsers = async () => {
@@ -356,4 +357,47 @@ export const getQuizProgress = (quiz: Quiz): string => {
 export const getQuizPercentage = (quiz: Quiz): number => {
   if (quiz.exerciseIds.length === 0) return 0;
   return Math.round((quiz.lastAnsweredQuestion / quiz.exerciseIds.length) * 100);
+};
+
+// ==================== USER IMAGE MANAGEMENT ====================
+
+export const uploadProfileImage = async (userId: string, imageBase64: string) => {
+  const response = await makeAuthenticatedRequest(
+    `${API_BASE_URL}/image?userId=${encodeURIComponent(userId)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: imageBase64 }) 
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to upload image');
+  }
+
+  return response.json();
+};
+
+export const getProfileImage = async (userId: string): Promise<string | null> => {
+  try {
+    const response = await makeAuthenticatedRequest(
+      `${API_BASE_URL}/image?userId=${encodeURIComponent(userId)}`,
+      { method: 'GET' }
+    );
+
+    if (response.status === 404) {
+      return null;
+    }
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch profile image');
+    }
+
+    const data = await response.json();
+    return data.imageUrl; 
+  } catch (error) {
+    console.error('Error fetching profile image:', error);
+    return null;
+  }
 };
