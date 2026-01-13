@@ -1,8 +1,13 @@
 *.js
 !jest.config.js
+!extract-api-url.js
 *.d.ts
 node_modules
 
 # CDK asset staging directory
 .cdk.staging
 cdk.out
+
+cdk.context.json
+
+cdk-outputs.json

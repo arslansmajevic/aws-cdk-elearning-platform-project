@@ -1,0 +1,210 @@
+{
+	"info": {
+		"_postman_id": "bfdb97c0-34c8-4aef-82e5-eb23e23f73a0",
+		"name": "AIC-Testing",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "26255378"
+	},
+	"item": [
+		{
+			"name": "Exercises",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "{{token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{backendUrl}}exercise?userId=arslan.smajevic@gmail.com",
+					"host": [
+						"{{backendUrl}}exercise"
+					],
+					"query": [
+						{
+							"key": "userId",
+							"value": "arslan.smajevic@gmail.com"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Exercise",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "{{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"userId\": \"arslan.smajevic@gmail.com\",\n    \"userAnswer\": \"98\",\n    \"exerciseType\": \"addition\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{backendUrl}}solution?exerciseId=2defded2-2fc1-40bf-b6df-6343d733e76b",
+					"host": [
+						"{{backendUrl}}solution"
+					],
+					"query": [
+						{
+							"key": "exerciseId",
+							"value": "2defded2-2fc1-40bf-b6df-6343d733e76b"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Users",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "{{token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{backendUrl}}users",
+					"host": [
+						"{{backendUrl}}users"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Register User",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"arslan.smajevic@gmail.com\",\n    \"password\": \"Test123!\",\n    \"givenName\": \"Arslan\",\n    \"familyName\": \"Smajevic\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{backendUrl}}register",
+					"host": [
+						"{{backendUrl}}register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login User",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"arslan.smajevic@gmail.com\",\n    \"password\": \"Test123!\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{backendUrl}}login",
+					"host": [
+						"{{backendUrl}}login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Refresh Token",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"refreshToken\": \"4a6edb6c\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{backendUrl}}refresh",
+					"host": [
+						"{{backendUrl}}refresh"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Statistics",
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "{{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{backendUrl}}statistics?userId=arslan.smajevic@gmail.com",
+					"host": [
+						"{{backendUrl}}statistics"
+					],
+					"query": [
+						{
+							"key": "userId",
+							"value": "arslan.smajevic@gmail.com"
+						}
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "backendUrl",
+			"value": "",
+			"type": "default"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "default"
+		}
+	]
+}

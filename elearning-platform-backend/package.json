@@ -10,7 +10,9 @@
     "test": "jest",
     "cdk": "cdklocal",
     "synth": "cdklocal synth",
-    "deploy": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy --all"
+    "deploy": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy ElearningPlatformBackendStack --require-approval never --outputs-file cdk-outputs.json && node extract-api-url.js",
+    "deploy-fullstack": "cdklocal bootstrap aws://000000000000/us-east-1 && cdklocal deploy ElearningPlatformBackendStack --require-approval never --outputs-file cdk-outputs.json && node extract-api-url.js && cd ../frontend && npm run build && cd ../elearning-platform-backend && cdklocal deploy ElearningPlatformFrontendStack --require-approval never",
+    "destroy": "cdklocal destroy --all"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
