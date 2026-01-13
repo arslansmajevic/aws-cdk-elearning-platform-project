@@ -75,6 +75,7 @@ const decodeJWT = (token: string) => {
 
 export interface SolutionAttempt {
   userAnswer: string;
+  correctAnswer?: string;
   exerciseId: string;
   correct: boolean;
   entityType: string;
@@ -308,6 +309,7 @@ export interface Quiz {
   score: number;
   finished: boolean;
   lastAnsweredQuestion: number;
+  lastAnsweredAt?: string;
 }
 
 export const fetchProfile = async (userId: string): Promise<Quiz[]> => {

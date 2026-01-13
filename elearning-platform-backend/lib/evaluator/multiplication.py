@@ -63,6 +63,7 @@ def handler(event, context):
                     "type": "multiplication",
                     "exerciseRef": exercise_id,
                     "userAnswer": str(user_answer),
+                    "correctAnswer": str(correct_answer),
                     "correct": is_correct,
                     "timestamp": timestamp
                 }

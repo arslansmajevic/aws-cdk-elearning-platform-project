@@ -80,6 +80,8 @@ def handler(event, context):
 
             is_correct = correct_poly == user_poly
             timestamp = datetime.utcnow().isoformat()
+            
+            correct_answer = json.dumps(correct_poly)
 
             # Store RESULT
             table.put_item(
@@ -90,6 +92,7 @@ def handler(event, context):
                     "type": "derivative",
                     "exerciseRef": exercise_id,
                     "userAnswer": user_answer,
+                    "correctAnswer": correct_answer,
                     "correct": is_correct,
                     "timestamp": timestamp
                 }

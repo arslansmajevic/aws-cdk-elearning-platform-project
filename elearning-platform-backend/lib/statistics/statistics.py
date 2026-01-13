@@ -29,7 +29,7 @@ def handler(event, context):
         # 1. Map Exercise IDs to their Quiz IDs and store exercise details
         # We need this because RESULT items don't have quizId
         exercise_to_quiz = {}
-        quizzes_data = defaultdict(lambda: {"exercises": [], "attempted_refs": set()})
+        quizzes_data = defaultdict(lambda: {"exercises": [], "attempted_refs": set(), "result_timestamps": []})
 
         # First pass: Process all EXERCISE items
         for item in items:
@@ -47,6 +47,9 @@ def handler(event, context):
                 if ex_ref in exercise_to_quiz:
                     target_quiz_id = exercise_to_quiz[ex_ref]
                     quizzes_data[target_quiz_id]["attempted_refs"].add(ex_ref)
+                    timestamp = item.get("timestamp")
+                    if timestamp:
+                        quizzes_data[target_quiz_id]["result_timestamps"].append(timestamp)
 
         output = []
 
@@ -87,6 +90,10 @@ def handler(event, context):
             total_count = len(exercises)
             # Finished: Do all exercises in this quiz have at least one result?
             is_finished = len(attempted_refs) >= total_count
+            
+            # Get the latest answer timestamp
+            result_timestamps = data["result_timestamps"]
+            last_answered_at = max(result_timestamps) if result_timestamps else ""
 
             output.append({
                 "quizId": q_id.replace("QUIZ#", ""),
@@ -94,7 +101,8 @@ def handler(event, context):
                 "exerciseIds": exercise_ids,
                 "score": solved_count,
                 "finished": is_finished,
-                "lastAnsweredQuestion": last_answered_idx
+                "lastAnsweredQuestion": last_answered_idx,
+                "lastAnsweredAt": last_answered_at
             })
 
         return {
