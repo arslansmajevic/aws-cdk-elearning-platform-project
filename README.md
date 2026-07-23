@@ -1,4 +1,4 @@
-# E-Learning Platform - Group 11 Team 2
+# E-Learning Platform - Universty Group Project
 
 An intelligent mathematics e-learning platform featuring automated exercise generation, evaluation, and comprehensive student progress tracking.
 
